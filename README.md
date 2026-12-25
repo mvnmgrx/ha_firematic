@@ -31,25 +31,52 @@ The boiler is polled every 30 seconds.
 | 40010 | Return target temperature | °C | Herz |
 | 40012 | Flue gas temperature | °C | Herz |
 | 40014 | Combustion chamber temperature | °C | Herz |
+| 40016 | Stoker temperature | °C | display |
+| 40020 | Secondary air damper | % | display |
 | 40026 / 40028 | Flue gas O2 / target | % | derived |
 | 40030 / 40032 | Flue gas CO2 / target | % | derived |
-| 40044 | Operating hours nominal load | h | derived |
-| 40046 | Operating hours modulation | h | derived |
-| 40048 | Operating hours partial load | h | derived |
-| 40050 | Operating hours burn-on and burn-out | h | derived |
-| 40052 | Boiler running time | h | derived |
-| 40054 | Total operating hours | h | derived |
+| 40044 | Operating hours nominal load | h | display |
+| 40046 | Operating hours modulation | h | display |
+| 40048 | Operating hours partial load | h | display |
+| 40050 | Operating hours burn-on and burn-out | h | display |
+| 40052 | Boiler running time | h | display |
+| 40054 | Total operating hours | h | display |
+| 40076 / 40078 | Time until service 1 / 2 | h | derived |
 
 *Herz* means the address appears in an excerpt of the manufacturer's Modbus parameter list (2022), published in a [project report of FH Burgenland](https://fhburgenland.contentdm.oclc.org/digital/api/collection/p15425dc/id/132016/download).
+
+*display* means the value was compared with the boiler display of the test system.
 
 *derived* means the meaning was worked out from measurements and has not been compared with the display yet:
 
 - O2 and CO2 added up to 20.1 to 20.7 % in every measurement, and both are missing when there is no fire. Their targets add up to 20.3 % while the boiler is running, and the O2 target rises when the output drops. During burn-out the controller reports targets of 0 and 20 %.
-- 40044 + 40046 + 40048 + 40050 equals 40052 exactly. That is how the operating manual defines the boiler running time, and the order matches its operating hours menu. The counters also advanced as expected: modulation below 95 % output, burn-on and burn-out during burn-out.
+- 40076 and 40078 count down and jumped to 1000 and 3000 when the service interval was reset on the display. That the unit is hours is an assumption.
+
+## Modules
+
+Buffer tanks and heating circuits are modules of the T-CONTROL. The registers do not tell the type of a module, so you add them yourself:
+
+1. Note the number of the module on the boiler display, for example `i000`.
+2. Open **Settings → Devices & services → Herz firematic** and choose **Add buffer tank** or **Add heating circuit**. The boiler must be reachable.
+3. Select the number and enter a name. Only numbers in use are listed, with their current temperatures to help you recognize them.
+
+Each module becomes a device of its own. You can change its number and name later without losing the history.
+
+A module starts at address 41000 + 40 × number. These values are known so far, all compared with the display:
+
+| Offset | Buffer tank | Heating circuit |
+|---|---|---|
+| 2 | Top temperature | Flow temperature |
+| 4 | Bottom temperature | Return temperature |
+| 6 | Outdoor temperature | |
+| 8 | Middle temperature | |
+| 16 | Bottom target temperature | |
+| 18 | Switchover temperature (damped outdoor temperature) | |
+| 20 | Top target temperature | |
 
 ## Help identify more values
 
-The boiler reports many more values, for example for buffer tanks and heating circuits, but there is no public register list. You can help:
+The boiler reports many more values, for example for other types of modules, but there is no public register list. You can help:
 
 1. Take photos of the status pages on the boiler display.
 2. At the same time, download the diagnostics: **Settings → Devices & services → Herz firematic → ⋮ → Download diagnostics**. The file contains all raw register values. The address of your boiler is removed.
@@ -59,7 +86,7 @@ The boiler reports many more values, for example for buffer tanks and heating ci
 
 - Function code 3. Each value is a signed 32-bit integer in two registers, high word first, usually in tenths.
 - The demand temperature drops to 0 when no heat is requested.
-- The T-CONTROL is modular. From 41000 there are 69 slots with 12 values each, 40 addresses apart. Empty slots start with `2` and contain no readings. On the test system slot 0 (41000) looks like the buffer tank and slot 2 (41080) like a heating circuit. Which slot a module uses may differ between systems.
+- The T-CONTROL is modular. From 41000 there are 69 slots with 12 values each, 40 addresses apart. Empty slots start with `2` and contain no readings. The slot is the number on the boiler display: `i002` starts at 41000 + 40 × 2 = 41080.
 - `-333333` appears to mean "no sensor". `-9999` is reported for O2 and CO2 when there is no fire. Both are shown as unknown.
 - Reading a single register, or a block that includes an unknown address, is rejected.
 - Exception responses announce a length of 6 but contain only 3 bytes, so clients that rely on the header run into a timeout.

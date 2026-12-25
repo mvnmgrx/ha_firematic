@@ -13,9 +13,21 @@ SCAN_INTERVAL = timedelta(seconds=30)
 
 BOILER_TEMPERATURE = 40000
 
+# Modules such as buffer tanks occupy slots of the same size. The slot is the number
+# shown on the boiler display. The first value of an empty slot is 2.
+MODULE_BASE = 41000
+MODULE_SIZE = 40
+MODULE_COUNT = 69
+MODULE_EMPTY = 2
+
+# The registers do not tell the type of a module, so the user adds each module as a
+# subentry of one of these types.
+CONF_SLOT = "slot"
+MODULE_BUFFER_TANK = "buffer_tank"
+MODULE_HEATING_CIRCUIT = "heating_circuit"
+
 # Every address observed on a firematic 20-60, read only for diagnostics.
-# Most of them have no known meaning yet. From 41000 there are 69 module slots of
-# 40 registers each, 24 of which are used. Empty slots start with the value 2.
+# Most of them have no known meaning yet. 24 registers of each module slot are used.
 DIAGNOSTIC_ADDRESSES: tuple[int, ...] = (
     *range(40000, 40082, 2),
     *range(40100, 40176, 2),
@@ -23,7 +35,9 @@ DIAGNOSTIC_ADDRESSES: tuple[int, ...] = (
     *range(40914, 40932, 2),
     *(
         address
-        for block in range(41000, 43760, 40)
+        for block in range(
+            MODULE_BASE, MODULE_BASE + MODULE_COUNT * MODULE_SIZE, MODULE_SIZE
+        )
         for address in range(block, block + 24, 2)
     ),
 )

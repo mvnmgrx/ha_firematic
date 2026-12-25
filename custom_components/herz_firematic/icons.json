@@ -6,7 +6,10 @@
       "oxygen": { "default": "mdi:gas-cylinder" },
       "oxygen_target": { "default": "mdi:target" },
       "carbon_dioxide": { "default": "mdi:molecule-co2" },
-      "carbon_dioxide_target": { "default": "mdi:target" }
+      "carbon_dioxide_target": { "default": "mdi:target" },
+      "secondary_air_damper": { "default": "mdi:valve" },
+      "service_1_remaining": { "default": "mdi:wrench-clock" },
+      "service_2_remaining": { "default": "mdi:wrench-clock" }
     }
   }
 }

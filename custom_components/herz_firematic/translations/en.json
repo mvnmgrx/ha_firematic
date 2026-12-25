@@ -38,6 +38,88 @@
       "reconfigure_successful": "The connection was changed."
     }
   },
+  "config_subentries": {
+    "buffer_tank": {
+      "entry_type": "Buffer tank",
+      "initiate_flow": {
+        "user": "Add buffer tank",
+        "reconfigure": "Change buffer tank"
+      },
+      "step": {
+        "user": {
+          "title": "Add buffer tank",
+          "description": "Only modules that are not set up yet are listed.",
+          "data": {
+            "slot": "Number",
+            "name": "Name"
+          },
+          "data_description": {
+            "slot": "The number of the module on the boiler display, 000 stands for i000. The brackets show the current top, middle and bottom temperature.",
+            "name": "Becomes the name of the device in Home Assistant."
+          }
+        },
+        "reconfigure": {
+          "title": "Change buffer tank",
+          "description": "Only modules that are not set up yet are listed.",
+          "data": {
+            "slot": "Number",
+            "name": "Name"
+          },
+          "data_description": {
+            "slot": "The number of the module on the boiler display, 000 stands for i000. The brackets show the current top, middle and bottom temperature.",
+            "name": "Becomes the name of the device in Home Assistant."
+          }
+        }
+      },
+      "abort": {
+        "already_configured": "This module is already set up.",
+        "cannot_connect": "The boiler cannot be reached. Try again later.",
+        "no_modules": "The boiler reports no module that is not set up yet.",
+        "not_loaded": "There is no connection to the boiler. Modules can only be set up while it is reachable.",
+        "reconfigure_successful": "The module was changed."
+      }
+    },
+    "heating_circuit": {
+      "entry_type": "Heating circuit",
+      "initiate_flow": {
+        "user": "Add heating circuit",
+        "reconfigure": "Change heating circuit"
+      },
+      "step": {
+        "user": {
+          "title": "Add heating circuit",
+          "description": "Only modules that are not set up yet are listed.",
+          "data": {
+            "slot": "Number",
+            "name": "Name"
+          },
+          "data_description": {
+            "slot": "The number of the module on the boiler display, 000 stands for i000. The brackets show the current flow and return temperature.",
+            "name": "Becomes the name of the device in Home Assistant."
+          }
+        },
+        "reconfigure": {
+          "title": "Change heating circuit",
+          "description": "Only modules that are not set up yet are listed.",
+          "data": {
+            "slot": "Number",
+            "name": "Name"
+          },
+          "data_description": {
+            "slot": "The number of the module on the boiler display, 000 stands for i000. The brackets show the current flow and return temperature.",
+            "name": "Becomes the name of the device in Home Assistant."
+          }
+        }
+      },
+      "abort": {
+        "already_configured": "This module is already set up.",
+        "cannot_connect": "The boiler cannot be reached. Try again later.",
+        "no_modules": "The boiler reports no module that is not set up yet.",
+        "not_loaded": "There is no connection to the boiler. Modules can only be set up while it is reachable.",
+        "reconfigure_successful": "The module was changed."
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "boiler_state": {
@@ -114,6 +196,42 @@
       },
       "hours_total": {
         "name": "Total operating hours"
+      },
+      "stoker_temperature": {
+        "name": "Stoker temperature"
+      },
+      "secondary_air_damper": {
+        "name": "Secondary air damper"
+      },
+      "service_1_remaining": {
+        "name": "Time until service 1"
+      },
+      "service_2_remaining": {
+        "name": "Time until service 2"
+      },
+      "outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "switchover_temperature": {
+        "name": "Switchover temperature"
+      },
+      "top_temperature": {
+        "name": "Top temperature"
+      },
+      "middle_temperature": {
+        "name": "Middle temperature"
+      },
+      "bottom_temperature": {
+        "name": "Bottom temperature"
+      },
+      "top_target_temperature": {
+        "name": "Top target temperature"
+      },
+      "bottom_target_temperature": {
+        "name": "Bottom target temperature"
+      },
+      "flow_temperature": {
+        "name": "Flow temperature"
       }
     }
   },

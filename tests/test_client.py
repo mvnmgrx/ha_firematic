@@ -38,6 +38,7 @@ async def test_read(boiler: FakeBoiler) -> None:
 
 async def test_block_with_unknown_address(boiler: FakeBoiler) -> None:
     """A rejected block is read value by value, but only once."""
+    del boiler.values[40016]
     client = HerzClient("127.0.0.1", boiler.port, 1)
     wanted = [40010, 40012, 40014, 40016]
     expected = {40010: 620, 40012: 1376, 40014: 5206}

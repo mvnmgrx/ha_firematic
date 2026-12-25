@@ -6,14 +6,19 @@ from pathlib import Path
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.herz_firematic.const import DOMAIN
+from custom_components.herz_firematic.const import DOMAIN, MODULE_BUFFER_TANK
 from custom_components.herz_firematic.diagnostics import (
     async_get_config_entry_diagnostics,
 )
-from custom_components.herz_firematic.sensor import BOILER_STATES, SENSORS
+from custom_components.herz_firematic.sensor import (
+    BOILER_STATES,
+    MODULE_SENSORS,
+    SENSORS,
+)
 
 from .fake_boiler import FakeBoiler
 
@@ -23,9 +28,11 @@ async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     await hass.async_block_till_done()
 
 
-def _state(hass: HomeAssistant, entry: MockConfigEntry, key: str) -> str:
+def _state(
+    hass: HomeAssistant, entry: MockConfigEntry, key: str, prefix: str | None = None
+) -> str:
     entity_id = er.async_get(hass).async_get_entity_id(
-        "sensor", DOMAIN, f"{entry.entry_id}_{key}"
+        "sensor", DOMAIN, f"{prefix or entry.entry_id}_{key}"
     )
     assert entity_id
     state = hass.states.get(entity_id)
@@ -44,6 +51,7 @@ async def test_sensors(
     assert _state(hass, entry, "boiler_state") == "start_up"
     assert _state(hass, entry, "boiler_output") == "100.0"
     assert _state(hass, entry, "hours_total") == "42897.1"
+    assert _state(hass, entry, "service_1_remaining") == "170.0"
 
     # -9999 is what the boiler reports for O2 when there is no fire
     boiler.values |= {40000: -333333, 40004: 99, 40026: -9999}
@@ -76,6 +84,41 @@ async def test_unknown_address_has_no_entity(
     assert len(hass.states.async_all("sensor")) == len(SENSORS) - 1
 
 
+async def test_modules(
+    hass: HomeAssistant, entry_with_modules: MockConfigEntry, boiler: FakeBoiler
+) -> None:
+    """Every module is a device with its own sensors."""
+    entry = entry_with_modules
+    await _setup(hass, entry)
+    count = len(SENSORS) + sum(len(sensors) for sensors in MODULE_SENSORS.values())
+    assert len(hass.states.async_all("sensor")) == count
+    buffer, circuit = entry.subentries.values()
+    assert _state(hass, entry, "top_temperature", buffer.subentry_id) == "77.6"
+    assert _state(hass, entry, "bottom_temperature", buffer.subentry_id) == "72.0"
+    assert _state(hass, entry, "flow_temperature", circuit.subentry_id) == "75.8"
+    assert _state(hass, entry, "return_temperature", circuit.subentry_id) == "42.1"
+    assert _state(hass, entry, "return_temperature") == "66.6"
+
+    def devices() -> dict[str | None, dr.DeviceEntry]:
+        registry = dr.async_get(hass)
+        found = dr.async_entries_for_config_entry(registry, entry.entry_id)
+        return {device.name: device for device in found}
+
+    assert set(devices()) == {"Herz firematic", "Buffer", "Ground floor"}
+    assert devices()["Buffer"].via_device_id == devices()["Herz firematic"].id
+    assert devices()["Ground floor"].model_id == "i002"
+
+    # Removing a module removes its device and stops reading its registers
+    hass.config_entries.async_remove_subentry(entry, buffer.subentry_id)
+    await hass.async_block_till_done()
+    assert set(devices()) == {"Herz firematic", "Ground floor"}
+    count -= len(MODULE_SENSORS[MODULE_BUFFER_TANK])
+    assert len(hass.states.async_all("sensor")) == count
+    boiler.requests.clear()
+    await entry.runtime_data.async_refresh()
+    assert not any(41000 <= start < 41040 for _, start, _ in boiler.requests)
+
+
 async def test_retry(
     hass: HomeAssistant, entry: MockConfigEntry, boiler: FakeBoiler
 ) -> None:
@@ -86,12 +129,17 @@ async def test_retry(
 
 
 async def test_diagnostics(
-    hass: HomeAssistant, entry: MockConfigEntry, boiler: FakeBoiler
+    hass: HomeAssistant, entry_with_modules: MockConfigEntry, boiler: FakeBoiler
 ) -> None:
     """Diagnostics contain raw registers but not the host."""
+    entry = entry_with_modules
     await _setup(hass, entry)
     result = await async_get_config_entry_diagnostics(hass, entry)
     assert result["entry"]["host"] == "**REDACTED**"
+    assert result["modules"] == [
+        {"type": "buffer_tank", "slot": 0},
+        {"type": "heating_circuit", "slot": 2},
+    ]
     assert result["registers"]["40000"] == 787
     assert result["registers"]["41010"] is None
     assert "40912" not in result["registers"]
@@ -114,5 +162,10 @@ def test_translations() -> None:
 
     assert keys(languages[0]) == keys(languages[1])
     sensors = languages[0]["entity"]["sensor"]
-    assert set(sensors) == {sensor.key for sensor in SENSORS}
+    assert set(sensors) == {
+        sensor.translation_key
+        for group in (SENSORS, *MODULE_SENSORS.values())
+        for sensor in group
+    }
+    assert set(languages[0]["config_subentries"]) == set(MODULE_SENSORS)
     assert list(sensors["boiler_state"]["state"]) == BOILER_STATES

@@ -2,18 +2,40 @@
 
 from typing import Any
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
-from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE,
+    ConfigEntry,
+    ConfigEntryState,
+    ConfigFlow,
+    ConfigFlowResult,
+    ConfigSubentryFlow,
+    SubentryFlowResult,
+)
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
+from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.selector import (
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 import voluptuous as vol
 
 from .client import HerzClient, HerzConnectionError, HerzError
 from .const import (
     BOILER_TEMPERATURE,
+    CONF_SLOT,
     CONF_UNIT_ID,
     DEFAULT_PORT,
     DEFAULT_UNIT_ID,
     DOMAIN,
+    MODULE_BASE,
+    MODULE_BUFFER_TANK,
+    MODULE_COUNT,
+    MODULE_EMPTY,
+    MODULE_HEATING_CIRCUIT,
+    MODULE_SIZE,
 )
 
 DATA_SCHEMA = vol.Schema(
@@ -25,6 +47,13 @@ DATA_SCHEMA = vol.Schema(
         ),
     }
 )
+
+
+# Temperatures that help to recognize a module, relative to its slot
+MODULE_PREVIEW = {
+    MODULE_BUFFER_TANK: (2, 8, 4),  # top, middle, bottom
+    MODULE_HEATING_CIRCUIT: (2, 4),  # flow, return
+}
 
 
 async def _validate(data: dict[str, Any]) -> dict[str, str]:
@@ -43,6 +72,14 @@ async def _validate(data: dict[str, Any]) -> dict[str, str]:
 
 class HerzConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow."""
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(
+        cls, config_entry: ConfigEntry
+    ) -> dict[str, type[ConfigSubentryFlow]]:
+        """Return the module types that can be added."""
+        return dict.fromkeys(MODULE_PREVIEW, ModuleSubentryFlow)
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -74,6 +111,8 @@ class HerzConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             errors = await _validate(user_input)
             if not errors:
+                if entry.update_listeners:  # reloads the entry
+                    return self.async_update_and_abort(entry, data_updates=user_input)
                 return self.async_update_reload_and_abort(
                     entry, data_updates=user_input
                 )
@@ -83,4 +122,91 @@ class HerzConfigFlow(ConfigFlow, domain=DOMAIN):
                 DATA_SCHEMA, user_input or entry.data
             ),
             errors=errors,
+        )
+
+
+class ModuleSubentryFlow(ConfigSubentryFlow):
+    """Add or change a module of the T-CONTROL."""
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Add a module."""
+        if user_input is not None:
+            slot = int(user_input[CONF_SLOT])
+            return self.async_create_entry(
+                title=user_input[CONF_NAME], data={CONF_SLOT: slot}, unique_id=str(slot)
+            )
+        return await self._async_show_modules({})
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Change the name or the number of a module."""
+        subentry = self._get_reconfigure_subentry()
+        if user_input is not None:
+            slot = int(user_input[CONF_SLOT])
+            return self.async_update_and_abort(
+                self._get_entry(),
+                subentry,
+                title=user_input[CONF_NAME],
+                data={CONF_SLOT: slot},
+                unique_id=str(slot),
+            )
+        return await self._async_show_modules(
+            {CONF_NAME: subentry.title, CONF_SLOT: str(subentry.data[CONF_SLOT])}
+        )
+
+    async def _async_show_modules(
+        self, suggested_values: dict[str, str]
+    ) -> SubentryFlowResult:
+        """Show the form with all modules that are not configured yet."""
+        entry = self._get_entry()
+        if entry.state is not ConfigEntryState.LOADED:
+            return self.async_abort(reason="not_loaded")
+        current: int | None = None
+        if self.source == SOURCE_RECONFIGURE:
+            current = self._get_reconfigure_subentry().data[CONF_SLOT]
+        configured = {s.data[CONF_SLOT] for s in entry.subentries.values()} - {current}
+        slots = {
+            slot: MODULE_BASE + slot * MODULE_SIZE
+            for slot in range(MODULE_COUNT)
+            if slot not in configured
+        }
+        preview = MODULE_PREVIEW[self._subentry_type]
+        try:
+            values = await entry.runtime_data.client.read(
+                start + offset for start in slots.values() for offset in (0, *preview)
+            )
+        except HerzError:
+            return self.async_abort(reason="cannot_connect")
+
+        options = []
+        for slot, start in slots.items():
+            if slot != current and values.get(start, MODULE_EMPTY) == MODULE_EMPTY:
+                continue
+            temperatures = " / ".join(
+                "?" if raw is None else f"{raw / 10:.1f}"
+                for raw in (values.get(start + offset) for offset in preview)
+            )
+            options.append(
+                SelectOptionDict(
+                    value=str(slot), label=f"{slot:03} ({temperatures} °C)"
+                )
+            )
+        if not options:
+            return self.async_abort(reason="no_modules")
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_SLOT): SelectSelector(
+                    SelectSelectorConfig(
+                        options=options, mode=SelectSelectorMode.DROPDOWN
+                    )
+                ),
+                vol.Required(CONF_NAME): cv.string,
+            }
+        )
+        return self.async_show_form(
+            step_id=self.source,
+            data_schema=self.add_suggested_values_to_schema(schema, suggested_values),
         )

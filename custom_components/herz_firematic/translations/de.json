@@ -38,6 +38,88 @@
       "reconfigure_successful": "Die Verbindung wurde geändert."
     }
   },
+  "config_subentries": {
+    "buffer_tank": {
+      "entry_type": "Pufferspeicher",
+      "initiate_flow": {
+        "user": "Pufferspeicher hinzufügen",
+        "reconfigure": "Pufferspeicher ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Pufferspeicher hinzufügen",
+          "description": "Aufgelistet sind nur Module, die noch nicht eingerichtet sind.",
+          "data": {
+            "slot": "Nummer",
+            "name": "Name"
+          },
+          "data_description": {
+            "slot": "Die Nummer des Moduls am Kesseldisplay, 000 steht für i000. In Klammern stehen die aktuellen Temperaturen oben, Mitte und unten.",
+            "name": "So heißt das Gerät in Home Assistant."
+          }
+        },
+        "reconfigure": {
+          "title": "Pufferspeicher ändern",
+          "description": "Aufgelistet sind nur Module, die noch nicht eingerichtet sind.",
+          "data": {
+            "slot": "Nummer",
+            "name": "Name"
+          },
+          "data_description": {
+            "slot": "Die Nummer des Moduls am Kesseldisplay, 000 steht für i000. In Klammern stehen die aktuellen Temperaturen oben, Mitte und unten.",
+            "name": "So heißt das Gerät in Home Assistant."
+          }
+        }
+      },
+      "abort": {
+        "already_configured": "Dieses Modul ist bereits eingerichtet.",
+        "cannot_connect": "Der Kessel ist nicht erreichbar. Versuche es später erneut.",
+        "no_modules": "Der Kessel meldet kein Modul, das noch nicht eingerichtet ist.",
+        "not_loaded": "Es besteht keine Verbindung zum Kessel. Module lassen sich nur einrichten, solange er erreichbar ist.",
+        "reconfigure_successful": "Das Modul wurde geändert."
+      }
+    },
+    "heating_circuit": {
+      "entry_type": "Heizkreis",
+      "initiate_flow": {
+        "user": "Heizkreis hinzufügen",
+        "reconfigure": "Heizkreis ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Heizkreis hinzufügen",
+          "description": "Aufgelistet sind nur Module, die noch nicht eingerichtet sind.",
+          "data": {
+            "slot": "Nummer",
+            "name": "Name"
+          },
+          "data_description": {
+            "slot": "Die Nummer des Moduls am Kesseldisplay, 000 steht für i000. In Klammern stehen die aktuellen Temperaturen von Vorlauf und Rücklauf.",
+            "name": "So heißt das Gerät in Home Assistant."
+          }
+        },
+        "reconfigure": {
+          "title": "Heizkreis ändern",
+          "description": "Aufgelistet sind nur Module, die noch nicht eingerichtet sind.",
+          "data": {
+            "slot": "Nummer",
+            "name": "Name"
+          },
+          "data_description": {
+            "slot": "Die Nummer des Moduls am Kesseldisplay, 000 steht für i000. In Klammern stehen die aktuellen Temperaturen von Vorlauf und Rücklauf.",
+            "name": "So heißt das Gerät in Home Assistant."
+          }
+        }
+      },
+      "abort": {
+        "already_configured": "Dieses Modul ist bereits eingerichtet.",
+        "cannot_connect": "Der Kessel ist nicht erreichbar. Versuche es später erneut.",
+        "no_modules": "Der Kessel meldet kein Modul, das noch nicht eingerichtet ist.",
+        "not_loaded": "Es besteht keine Verbindung zum Kessel. Module lassen sich nur einrichten, solange er erreichbar ist.",
+        "reconfigure_successful": "Das Modul wurde geändert."
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "boiler_state": {
@@ -114,6 +196,42 @@
       },
       "hours_total": {
         "name": "Betriebsstunden gesamt"
+      },
+      "stoker_temperature": {
+        "name": "Stokertemperatur"
+      },
+      "secondary_air_damper": {
+        "name": "Sekundärluftklappe"
+      },
+      "service_1_remaining": {
+        "name": "Restlaufzeit bis Service 1"
+      },
+      "service_2_remaining": {
+        "name": "Restlaufzeit bis Service 2"
+      },
+      "outdoor_temperature": {
+        "name": "Außentemperatur"
+      },
+      "switchover_temperature": {
+        "name": "Umschalttemperatur"
+      },
+      "top_temperature": {
+        "name": "Temperatur oben"
+      },
+      "middle_temperature": {
+        "name": "Temperatur Mitte"
+      },
+      "bottom_temperature": {
+        "name": "Temperatur unten"
+      },
+      "top_target_temperature": {
+        "name": "Solltemperatur oben"
+      },
+      "bottom_target_temperature": {
+        "name": "Solltemperatur unten"
+      },
+      "flow_temperature": {
+        "name": "Vorlauftemperatur"
       }
     }
   },

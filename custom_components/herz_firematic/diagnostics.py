@@ -15,7 +15,13 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: HerzConfigEntry
 ) -> dict[str, Any]:
     """Return the raw registers, which help to identify unknown ones."""
-    result: dict[str, Any] = {"entry": async_redact_data(entry.data, {CONF_HOST})}
+    result: dict[str, Any] = {
+        "entry": async_redact_data(entry.data, {CONF_HOST}),
+        "modules": [
+            {"type": subentry.subentry_type, **subentry.data}
+            for subentry in entry.subentries.values()
+        ],
+    }
     try:
         registers = await entry.runtime_data.client.read(DIAGNOSTIC_ADDRESSES)
     except HerzError as err:
