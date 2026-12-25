@@ -59,6 +59,7 @@ The boiler reports many more values, for example for buffer tanks and heating ci
 
 - Function code 3. Each value is a signed 32-bit integer in two registers, high word first, usually in tenths.
 - The demand temperature drops to 0 when no heat is requested.
+- The T-CONTROL is modular. From 41000 there are 69 slots with 12 values each, 40 addresses apart. Empty slots start with `2` and contain no readings. On the test system slot 0 (41000) looks like the buffer tank and slot 2 (41080) like a heating circuit. Which slot a module uses may differ between systems.
 - `-333333` appears to mean "not available" and is shown as unknown.
 - Reading a single register, or a block that includes an unknown address, is rejected.
 - Exception responses announce a length of 6 but contain only 3 bytes, so clients that rely on the header run into a timeout.
