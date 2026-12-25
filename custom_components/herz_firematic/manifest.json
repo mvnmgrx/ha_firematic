@@ -1,6 +1,6 @@
 {
   "domain": "herz_firematic",
-  "name": "Herz firematic (T-CONTROL)",
+  "name": "Herz firematic",
   "categories": ["climate.thermostats_heating"],
   "codeowners": ["@mvnmgrx"],
   "config_flow": true,
