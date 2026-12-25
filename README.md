@@ -5,6 +5,8 @@ the integration never writes to the boiler.
 
 This is an unofficial project and not affiliated with Herz.
 
+![ha_firematic](custom_components/herz_firematic/brand/logo@2x.png)
+
 ## Supported devices
 
 Developed and tested with a single **firematic 20** (20-60 series, software 01.80). Other Herz
