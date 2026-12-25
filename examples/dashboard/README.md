@@ -7,6 +7,43 @@ T-CONTROL. Select a value to see its history. The flame and the flow in the pipe
 boiler is burning. The pumps and mixers are only drawn, they do not show whether they are running.
 The screenshot shows made-up values.
 
+## The system in this example
+
+The dashboard was made for a firematic 20 with a buffer tank and a heating circuit. The T-CONTROL
+lists its modules in the module menu, here with these names and numbers:
+
+| T-CONTROL | English name | Card | Added in Home Assistant as | Registers from |
+|---|---|---|---|---|
+| `KESSEL 000` | Boiler | Left | The integration itself | 40000 |
+| `PUFFER i000` | Buffer | Middle | Buffer tank, number `000` | 41000 |
+| `HK i002` | Heating circuit | Right | Heating circuit, number `002` | 41080 |
+| `ZEITBETRIEB 001` | Time mode | None | Not possible | None |
+
+*HK* is short for *Heizkreis*. *Zeitbetrieb* is a time program that requests heat from the boiler.
+It has no sensors, and its slot is reported as empty. That is why number `001` is missing in the
+selection. Your numbers may differ, so check them on your display.
+
+The parts in the pictures have these names on the German display:
+
+| Card | Picture | T-CONTROL | Sensor |
+|---|---|---|---|
+| Boiler | Upper pipe | Kesseltemperatur | Boiler temperature |
+| Boiler | Lower pipe | Rücklauftemperatur | Return temperature |
+| Boiler | Pump in the lower pipe | RL-Pumpe | |
+| Boiler | Mixer between the pipes | RL-Mischer | |
+| Boiler | Fire | Brennraum, Feuerraumtemperatur | Combustion chamber temperature |
+| Boiler | Flue | Abgastemperatur | Flue gas temperature |
+| Buffer tank | From top to bottom | Puffer Oben, Mitte, Unten | Top, middle, bottom |
+| Buffer tank | Pump in the upper pipe | Pufferladepumpe | |
+| Heating circuit | Red pipe to the radiator | Vorlauftemperatur | Flow temperature |
+| Heating circuit | Blue pipe from the radiator | Rücklauftemperatur | Return temperature |
+| Heating circuit | Pump in the red pipe | Heizkreispumpe | |
+| Heating circuit | Mixer in the red pipe | Heizkreismischer | |
+
+*RL* is short for *Rücklauf*, the return. The RL-Mischer adds hot water to the return, so that it
+reaches its target temperature before it enters the boiler. The outdoor temperature on both module
+cards is the same sensor. The integration reads it from the buffer tank module.
+
 ## Requirements
 
 - The integration with one buffer tank and one heating circuit. Without them, delete the sections
