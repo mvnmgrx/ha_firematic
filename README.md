@@ -44,8 +44,8 @@ The boiler is polled every 30 seconds.
 
 *derived* means the meaning was worked out from measurements and has not been compared with the display yet:
 
-- O2 and CO2 added up to 20.3 or 20.4 % in every measurement, and their targets to 20.3 %.
-- 40044 + 40046 + 40048 + 40050 equals 40052 exactly. That is how the operating manual defines the boiler running time, and the order matches its operating hours menu.
+- O2 and CO2 added up to 20.1 to 20.4 % in every measurement. Their targets add up to 20.3 % while the boiler is running, and the O2 target rises when the output drops. During burn-out the controller reports targets of 0 and 20 %.
+- 40044 + 40046 + 40048 + 40050 equals 40052 exactly. That is how the operating manual defines the boiler running time, and the order matches its operating hours menu. The counters also advanced as expected: modulation below 95 % output, burn-on and burn-out during burn-out.
 
 ## Help identify more values
 
@@ -58,6 +58,7 @@ The boiler reports many more values, for example for buffer tanks and heating ci
 ## Protocol notes
 
 - Function code 3. Each value is a signed 32-bit integer in two registers, high word first, usually in tenths.
+- The demand temperature drops to 0 when no heat is requested.
 - `-333333` appears to mean "not available" and is shown as unknown.
 - Reading a single register, or a block that includes an unknown address, is rejected.
 - Exception responses announce a length of 6 but contain only 3 bytes, so clients that rely on the header run into a timeout.
