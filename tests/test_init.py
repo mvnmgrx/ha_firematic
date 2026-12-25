@@ -45,11 +45,13 @@ async def test_sensors(
     assert _state(hass, entry, "boiler_output") == "100.0"
     assert _state(hass, entry, "hours_total") == "42897.1"
 
-    boiler.values |= {40000: -333333, 40004: 99}
+    # -9999 is what the boiler reports for O2 when there is no fire
+    boiler.values |= {40000: -333333, 40004: 99, 40026: -9999}
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
     assert _state(hass, entry, "boiler_temperature") == STATE_UNKNOWN
     assert _state(hass, entry, "boiler_state") == STATE_UNKNOWN
+    assert _state(hass, entry, "oxygen") == STATE_UNKNOWN
 
     await boiler.stop()
     await entry.runtime_data.async_refresh()

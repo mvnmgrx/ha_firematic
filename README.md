@@ -44,7 +44,7 @@ The boiler is polled every 30 seconds.
 
 *derived* means the meaning was worked out from measurements and has not been compared with the display yet:
 
-- O2 and CO2 added up to 20.1 to 20.4 % in every measurement. Their targets add up to 20.3 % while the boiler is running, and the O2 target rises when the output drops. During burn-out the controller reports targets of 0 and 20 %.
+- O2 and CO2 added up to 20.1 to 20.7 % in every measurement, and both are missing when there is no fire. Their targets add up to 20.3 % while the boiler is running, and the O2 target rises when the output drops. During burn-out the controller reports targets of 0 and 20 %.
 - 40044 + 40046 + 40048 + 40050 equals 40052 exactly. That is how the operating manual defines the boiler running time, and the order matches its operating hours menu. The counters also advanced as expected: modulation below 95 % output, burn-on and burn-out during burn-out.
 
 ## Help identify more values
@@ -60,7 +60,7 @@ The boiler reports many more values, for example for buffer tanks and heating ci
 - Function code 3. Each value is a signed 32-bit integer in two registers, high word first, usually in tenths.
 - The demand temperature drops to 0 when no heat is requested.
 - The T-CONTROL is modular. From 41000 there are 69 slots with 12 values each, 40 addresses apart. Empty slots start with `2` and contain no readings. On the test system slot 0 (41000) looks like the buffer tank and slot 2 (41080) like a heating circuit. Which slot a module uses may differ between systems.
-- `-333333` appears to mean "not available" and is shown as unknown.
+- `-333333` appears to mean "no sensor". `-9999` is reported for O2 and CO2 when there is no fire. Both are shown as unknown.
 - Reading a single register, or a block that includes an unknown address, is rejected.
 - Exception responses announce a length of 6 but contain only 3 bytes, so clients that rely on the header run into a timeout.
 - The controller closes a connection after about one second without a request.

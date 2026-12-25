@@ -23,7 +23,8 @@ ILLEGAL_DATA_VALUE = 3
 
 REGISTERS_PER_VALUE = 2
 MAX_VALUES_PER_REQUEST = 40
-NOT_AVAILABLE = -333333
+# No sensor connected, and no measurement at the moment (O2 without fire)
+NOT_AVAILABLE = (-333333, -9999)
 
 
 class HerzError(Exception):
@@ -134,7 +135,7 @@ class HerzClient:
             return result
         return {
             start + index * REGISTERS_PER_VALUE: None
-            if value == NOT_AVAILABLE
+            if value in NOT_AVAILABLE
             else value
             for index, value in enumerate(values)
         }
