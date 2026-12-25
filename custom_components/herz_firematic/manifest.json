@@ -1,0 +1,15 @@
+{
+  "domain": "herz_firematic",
+  "name": "Herz firematic (T-CONTROL)",
+  "categories": ["climate.thermostats_heating"],
+  "codeowners": ["@mvnmgrx"],
+  "config_flow": true,
+  "connectivity": ["modbus"],
+  "documentation": "https://github.com/mvnmgrx/ha_firematic",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/mvnmgrx/ha_firematic/issues",
+  "loggers": ["custom_components.herz_firematic"],
+  "requirements": [],
+  "version": "0.1.0"
+}

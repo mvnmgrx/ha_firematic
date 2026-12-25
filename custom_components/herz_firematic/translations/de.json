@@ -1,0 +1,125 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit dem Kessel verbinden",
+        "description": "Modbus TCP muss in den Systemeinstellungen der T-CONTROL aktiviert sein. Die Integration liest nur Werte.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "unit_id": "Geräte-ID (Unit ID)"
+        },
+        "data_description": {
+          "host": "Hostname oder IP-Adresse der Kesselsteuerung.",
+          "port": "In der T-CONTROL eingestellter Modbus-TCP-Port, normalerweise 502.",
+          "unit_id": "Modbus-Geräte-ID, normalerweise 1."
+        }
+      },
+      "reconfigure": {
+        "title": "Verbindung ändern",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "unit_id": "Geräte-ID (Unit ID)"
+        },
+        "data_description": {
+          "host": "Hostname oder IP-Adresse der Kesselsteuerung.",
+          "port": "In der T-CONTROL eingestellter Modbus-TCP-Port, normalerweise 502.",
+          "unit_id": "Modbus-Geräte-ID, normalerweise 1."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Der Kessel ist nicht erreichbar. Prüfe die Adresse und ob Modbus TCP aktiviert ist.",
+      "unexpected_response": "Das Gerät antwortet, aber nicht wie eine Herz T-CONTROL."
+    },
+    "abort": {
+      "already_configured": "Dieser Kessel ist bereits eingerichtet.",
+      "reconfigure_successful": "Die Verbindung wurde geändert."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "boiler_state": {
+        "name": "Kesselstatus",
+        "state": {
+          "after_reset": "Nach Reset",
+          "off": "Heizung aus",
+          "ready": "Bereit",
+          "ignition_preparation": "Zündvorbereiten",
+          "pre_ventilation": "Vorbelüften",
+          "cold_start": "Kaltstart",
+          "burn_on": "Anbrennphase",
+          "start_up": "Hochlaufphase",
+          "control": "Regelphase",
+          "burn_out": "Ausbrennphase",
+          "chimney_sweep": "Kaminkehrfunktion",
+          "lambda_calibration": "Lambdakalibrierung",
+          "suction": "Saugen",
+          "burner_cleaning": "Brennerreinigung",
+          "ignition": "Zündphase",
+          "restart": "Neuanlauf",
+          "reheating": "Nachheizen",
+          "warm_start": "Warmstart",
+          "waiting": "Warten"
+        }
+      },
+      "boiler_temperature": {
+        "name": "Kesseltemperatur"
+      },
+      "demand_temperature": {
+        "name": "Bedarfstemperatur"
+      },
+      "boiler_output": {
+        "name": "Kesselleistung"
+      },
+      "return_temperature": {
+        "name": "Rücklauftemperatur"
+      },
+      "return_target_temperature": {
+        "name": "Rücklauf-Solltemperatur"
+      },
+      "flue_gas_temperature": {
+        "name": "Abgastemperatur"
+      },
+      "combustion_chamber_temperature": {
+        "name": "Feuerraumtemperatur"
+      },
+      "oxygen": {
+        "name": "O2 im Abgas"
+      },
+      "oxygen_target": {
+        "name": "O2-Sollwert"
+      },
+      "carbon_dioxide": {
+        "name": "CO2 im Abgas"
+      },
+      "carbon_dioxide_target": {
+        "name": "CO2-Sollwert"
+      },
+      "hours_nominal_load": {
+        "name": "Betriebsstunden Nennlast"
+      },
+      "hours_modulation": {
+        "name": "Betriebsstunden Modulation"
+      },
+      "hours_partial_load": {
+        "name": "Betriebsstunden Teillast"
+      },
+      "hours_burn_on_out": {
+        "name": "Betriebsstunden An-/Ausbrennen"
+      },
+      "hours_boiler_running": {
+        "name": "Kessellaufzeit"
+      },
+      "hours_total": {
+        "name": "Betriebsstunden gesamt"
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Lesen vom Kessel fehlgeschlagen: {error}"
+    }
+  }
+}

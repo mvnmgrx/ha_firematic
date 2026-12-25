@@ -1,0 +1,94 @@
+"""A Modbus TCP server that behaves like a T-CONTROL, including its quirks."""
+
+import asyncio
+import contextlib
+import struct
+
+IDLE_TIMEOUT = 1
+
+# Raw values read from a running firematic 20-60.
+VALUES = {
+    40000: 787,
+    40002: 850,
+    40004: 7,
+    40006: 1000,
+    40008: 666,
+    40010: 620,
+    40012: 1376,
+    40014: 5206,
+    40026: 82,
+    40028: 80,
+    40030: 121,
+    40032: 123,
+    40044: 109764,
+    40046: 56218,
+    40048: 642,
+    40050: 30777,
+    40052: 197401,
+    40054: 428971,
+    41010: -333333,
+}
+
+
+class FakeBoiler:
+    """Serve 32 bit values on 127.0.0.1."""
+
+    def __init__(self) -> None:
+        """Initialize the server."""
+        self.values = dict(VALUES)
+        self.requests: list[tuple[int, int, int]] = []
+        self.exception_code: int | None = None
+        self.garbage = False
+        self.silent = False
+        self.port = 0
+        self._server: asyncio.Server | None = None
+
+    async def start(self) -> None:
+        """Start listening."""
+        self._server = await asyncio.start_server(self._serve, "127.0.0.1", self.port)
+        self.port = self._server.sockets[0].getsockname()[1]
+
+    async def stop(self) -> None:
+        """Stop listening."""
+        if self._server:
+            self._server.close()
+            self._server = None
+
+    async def _serve(
+        self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
+        with contextlib.suppress(TimeoutError, EOFError, OSError):
+            while True:
+                async with asyncio.timeout(IDLE_TIMEOUT):
+                    request = await reader.readexactly(12)
+                if self.silent:
+                    await asyncio.sleep(IDLE_TIMEOUT)
+                    break
+                writer.write(self._answer(request))
+                await writer.drain()
+        writer.close()
+
+    def _answer(self, request: bytes) -> bytes:
+        transaction, _, _, unit, function, start, registers = struct.unpack(
+            ">HHHBBHH", request
+        )
+        self.requests.append((function, start, registers))
+        if self.garbage:
+            return struct.pack(">HHHBBB", transaction ^ 1, 0, 3, unit, function, 0)
+        code = self.exception_code
+        addresses = range(start, start + registers, 2)
+        if code is None:
+            if start not in self.values:
+                code = 2
+            elif registers % 2 or any(a not in self.values for a in addresses):
+                code = 3
+        if code is not None:
+            # The real controller announces 6 bytes here but sends only 3.
+            return struct.pack(">HHHBBB", transaction, 0, 6, unit, function | 128, code)
+        data = b"".join(struct.pack(">i", self.values[a]) for a in addresses)
+        return (
+            struct.pack(
+                ">HHHBBB", transaction, 0, 3 + len(data), unit, function, len(data)
+            )
+            + data
+        )

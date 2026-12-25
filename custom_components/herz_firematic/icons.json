@@ -1,0 +1,12 @@
+{
+  "entity": {
+    "sensor": {
+      "boiler_state": { "default": "mdi:fire" },
+      "boiler_output": { "default": "mdi:gauge" },
+      "oxygen": { "default": "mdi:gas-cylinder" },
+      "oxygen_target": { "default": "mdi:target" },
+      "carbon_dioxide": { "default": "mdi:molecule-co2" },
+      "carbon_dioxide_target": { "default": "mdi:target" }
+    }
+  }
+}

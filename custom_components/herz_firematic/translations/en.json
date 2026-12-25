@@ -1,0 +1,125 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to the boiler",
+        "description": "Modbus TCP must be enabled in the system settings of the T-CONTROL. The integration only reads values.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "unit_id": "Unit ID"
+        },
+        "data_description": {
+          "host": "Hostname or IP address of the boiler controller.",
+          "port": "Modbus TCP port set in the T-CONTROL, usually 502.",
+          "unit_id": "Modbus unit ID, usually 1."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the connection",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "unit_id": "Unit ID"
+        },
+        "data_description": {
+          "host": "Hostname or IP address of the boiler controller.",
+          "port": "Modbus TCP port set in the T-CONTROL, usually 502.",
+          "unit_id": "Modbus unit ID, usually 1."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The boiler cannot be reached. Check the address and that Modbus TCP is enabled.",
+      "unexpected_response": "The device answered, but not like a Herz T-CONTROL."
+    },
+    "abort": {
+      "already_configured": "This boiler is already configured.",
+      "reconfigure_successful": "The connection was changed."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "boiler_state": {
+        "name": "Boiler state",
+        "state": {
+          "after_reset": "After reset",
+          "off": "Off",
+          "ready": "Ready",
+          "ignition_preparation": "Preparing ignition",
+          "pre_ventilation": "Pre-ventilation",
+          "cold_start": "Cold start",
+          "burn_on": "Burn-on phase",
+          "start_up": "Start-up phase",
+          "control": "Control phase",
+          "burn_out": "Burn-out phase",
+          "chimney_sweep": "Chimney sweep function",
+          "lambda_calibration": "Lambda calibration",
+          "suction": "Suction",
+          "burner_cleaning": "Burner cleaning",
+          "ignition": "Ignition phase",
+          "restart": "Restart",
+          "reheating": "Reheating",
+          "warm_start": "Warm start",
+          "waiting": "Waiting"
+        }
+      },
+      "boiler_temperature": {
+        "name": "Boiler temperature"
+      },
+      "demand_temperature": {
+        "name": "Demand temperature"
+      },
+      "boiler_output": {
+        "name": "Boiler output"
+      },
+      "return_temperature": {
+        "name": "Return temperature"
+      },
+      "return_target_temperature": {
+        "name": "Return target temperature"
+      },
+      "flue_gas_temperature": {
+        "name": "Flue gas temperature"
+      },
+      "combustion_chamber_temperature": {
+        "name": "Combustion chamber temperature"
+      },
+      "oxygen": {
+        "name": "Flue gas O2"
+      },
+      "oxygen_target": {
+        "name": "Flue gas O2 target"
+      },
+      "carbon_dioxide": {
+        "name": "Flue gas CO2"
+      },
+      "carbon_dioxide_target": {
+        "name": "Flue gas CO2 target"
+      },
+      "hours_nominal_load": {
+        "name": "Operating hours nominal load"
+      },
+      "hours_modulation": {
+        "name": "Operating hours modulation"
+      },
+      "hours_partial_load": {
+        "name": "Operating hours partial load"
+      },
+      "hours_burn_on_out": {
+        "name": "Operating hours burn-on and burn-out"
+      },
+      "hours_boiler_running": {
+        "name": "Boiler running time"
+      },
+      "hours_total": {
+        "name": "Total operating hours"
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Reading from the boiler failed: {error}"
+    }
+  }
+}
