@@ -109,6 +109,12 @@ class HerzConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
+            self._async_abort_entries_match(
+                {
+                    CONF_HOST: user_input[CONF_HOST],
+                    CONF_PORT: user_input[CONF_PORT],
+                }
+            )
             errors = await _validate(user_input)
             if not errors:
                 if entry.update_listeners:  # reloads the entry
@@ -180,6 +186,8 @@ class ModuleSubentryFlow(ConfigSubentryFlow):
             )
         except HerzError:
             return self.async_abort(reason="cannot_connect")
+        if not values:
+            return self.async_abort(reason="cannot_connect")
 
         options = []
         for slot, start in slots.items():
@@ -203,7 +211,9 @@ class ModuleSubentryFlow(ConfigSubentryFlow):
                         options=options, mode=SelectSelectorMode.DROPDOWN
                     )
                 ),
-                vol.Required(CONF_NAME): cv.string,
+                vol.Required(CONF_NAME): vol.All(
+                    cv.string, vol.Strip, vol.Length(min=1)
+                ),
             }
         )
         return self.async_show_form(

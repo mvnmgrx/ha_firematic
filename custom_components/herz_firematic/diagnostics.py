@@ -3,6 +3,7 @@
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 
@@ -22,10 +23,13 @@ async def async_get_config_entry_diagnostics(
             for subentry in entry.subentries.values()
         ],
     }
+    if entry.state is not ConfigEntryState.LOADED:
+        return result | {"error": "not_loaded"}
     try:
         registers = await entry.runtime_data.client.read(DIAGNOSTIC_ADDRESSES)
     except HerzError as err:
-        result["error"] = str(err)
+        # The message can contain the address of the boiler
+        result["error"] = type(err).__name__
     else:
         result["registers"] = {str(k): v for k, v in sorted(registers.items())}
     return result

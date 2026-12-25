@@ -7,7 +7,8 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.herz_firematic.const import (
@@ -82,6 +83,21 @@ async def test_reconfigure(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     assert entry.runtime_data.client._unit_id == 3
 
 
+async def test_reconfigure_to_other_entry(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """The address of another entry is rejected."""
+    other = MockConfigEntry(domain=DOMAIN, data={**entry.data, CONF_PORT: 1})
+    other.add_to_hass(hass)
+    result = await other.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], dict(entry.data)
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert other.data[CONF_PORT] == 1
+
+
 async def _start_module_flow(
     hass: HomeAssistant, entry: MockConfigEntry, subentry_type: str
 ) -> SubentryFlowResult:
@@ -108,7 +124,11 @@ async def test_add_module(hass: HomeAssistant, entry: MockConfigEntry) -> None:
         "7": "007 (40.1 / ? / ? °C)",
     }
     other = await _start_module_flow(hass, entry, MODULE_BUFFER_TANK)
-    data = {CONF_SLOT: "0", CONF_NAME: "Buffer"}
+    with pytest.raises(InvalidData):
+        await hass.config_entries.subentries.async_configure(
+            result["flow_id"], {CONF_SLOT: "0", CONF_NAME: "  "}
+        )
+    data = {CONF_SLOT: "0", CONF_NAME: " Buffer "}
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"], data
     )
@@ -166,6 +186,11 @@ async def test_module_not_possible(
     assert result["reason"] == "not_loaded"
 
     await hass.config_entries.async_setup(entry.entry_id)
+    boiler.exception_code = 2
+    result = await _start_module_flow(hass, entry, MODULE_BUFFER_TANK)
+    assert result["reason"] == "cannot_connect"
+
+    boiler.exception_code = None
     boiler.values[41280] = 2
     result = await _start_module_flow(hass, entry, MODULE_BUFFER_TANK)
     assert result["reason"] == "no_modules"

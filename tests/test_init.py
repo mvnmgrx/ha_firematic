@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
@@ -10,6 +11,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.herz_firematic.client import HerzConnectionError
 from custom_components.herz_firematic.const import DOMAIN, MODULE_BUFFER_TANK
 from custom_components.herz_firematic.diagnostics import (
     async_get_config_entry_diagnostics,
@@ -128,6 +130,21 @@ async def test_retry(
     assert entry.state is ConfigEntryState.SETUP_RETRY
 
 
+async def test_all_values_rejected(
+    hass: HomeAssistant, entry: MockConfigEntry, boiler: FakeBoiler
+) -> None:
+    """Sensors are unavailable and recover if the controller rejects everything."""
+    await _setup(hass, entry)
+    boiler.exception_code = 2
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert _state(hass, entry, "boiler_output") == STATE_UNAVAILABLE
+    boiler.exception_code = None
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert _state(hass, entry, "boiler_output") == "100.0"
+
+
 async def test_diagnostics(
     hass: HomeAssistant, entry_with_modules: MockConfigEntry, boiler: FakeBoiler
 ) -> None:
@@ -143,8 +160,24 @@ async def test_diagnostics(
     assert result["registers"]["40000"] == 787
     assert result["registers"]["41010"] is None
     assert "40912" not in result["registers"]
+    # The message of a connection error can contain the address
+    with patch.object(
+        entry.runtime_data.client, "read", side_effect=HerzConnectionError("192.0.2.1")
+    ):
+        result = await async_get_config_entry_diagnostics(hass, entry)
+    assert result["error"] == "HerzConnectionError"
+    assert "192.0.2.1" not in str(result)
+
+
+async def test_diagnostics_not_loaded(
+    hass: HomeAssistant, entry: MockConfigEntry, boiler: FakeBoiler
+) -> None:
+    """Diagnostics work while the boiler is offline since the start."""
     await boiler.stop()
-    assert "error" in await async_get_config_entry_diagnostics(hass, entry)
+    await _setup(hass, entry)
+    result = await async_get_config_entry_diagnostics(hass, entry)
+    assert result["error"] == "not_loaded"
+    assert result["entry"]["host"] == "**REDACTED**"
 
 
 def test_translations() -> None:

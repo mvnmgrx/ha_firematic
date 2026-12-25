@@ -19,9 +19,10 @@ Requires Home Assistant 2026.10.4 or newer.
 
 1. On the T-CONTROL, enable **Modbus TCP** in the system settings. The option may only be visible
    with the installer login.
-2. Add this repository as a custom repository of type *Integration* in HACS or the Home Assistant
-   marketplace and install it. Or copy `custom_components/herz_firematic` into the
-   `custom_components` folder of your configuration.
+2. Add `https://github.com/mvnmgrx/ha_firematic` under **Settings → Marketplace → Add from link**
+   and install it. Before Home Assistant 2026.11, add it in HACS as a custom repository of type
+   *Integration*. Or copy `custom_components/herz_firematic` into the `custom_components` folder of
+   your configuration.
 3. Restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration** and choose **Herz firematic**. Enter
    the address of the boiler. Port 502 and unit ID 1 are the defaults.
@@ -54,7 +55,7 @@ the port to the internet.
 | 40050 | Operating hours burn-on and burn-out | h | display |
 | 40052 | Boiler running time | h | display |
 | 40054 | Total operating hours | h | display |
-| 40076 / 40078 | Time until service 1 / 2 | h | derived |
+| 40076 / 40078 | Time until service 1 / 2 | h | display |
 
 *Herz* means the address appears in an excerpt of the manufacturer's Modbus parameter list (2022),
 published in a [project report of FH Burgenland][report].
@@ -62,13 +63,9 @@ published in a [project report of FH Burgenland][report].
 *display* means the value was compared with the boiler display of the test system.
 
 *derived* means the meaning was worked out from measurements and has not been compared with the
-display yet:
-
-- O2 and CO2 added up to 20.1 to 20.7 % in every measurement, and both are missing when there is no
-  fire. Their targets add up to 20.3 % while the boiler is running, and the O2 target rises when the
-  output drops. During burn-out the controller reports targets of 0 and 20 %.
-- 40076 and 40078 count down and jumped to 1000 and 3000 when the service interval was reset on the
-  display. That the unit is hours is an assumption.
+display yet. O2 and CO2 added up to 20.1 to 20.7 % in every measurement, and both are missing when
+there is no fire. Their targets add up to 20.3 % while the boiler is running, and the O2 target
+rises when the output drops. During burn-out the controller reports targets of 0 and 20 %.
 
 The boiler state has these values, which you need for automations: `after_reset`, `off`, `ready`,
 `ignition_preparation`, `pre_ventilation`, `cold_start`, `burn_on`, `start_up`, `control`,
@@ -104,6 +101,12 @@ display:
 | 16 | Bottom target temperature | |
 | 18 | Switchover temperature (damped outdoor temperature) | |
 | 20 | Top target temperature | |
+
+## Example dashboard
+
+[![Example dashboard](examples/dashboard/screenshot.png)](examples/dashboard/README.md)
+
+The cards, the dashboard and instructions are in [examples/dashboard](examples/dashboard/README.md).
 
 ## Help identify more values
 

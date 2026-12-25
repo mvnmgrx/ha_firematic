@@ -11,5 +11,5 @@
   "issue_tracker": "https://github.com/mvnmgrx/ha_firematic/issues",
   "loggers": ["custom_components.herz_firematic"],
   "requirements": [],
-  "version": "0.1.0"
+  "version": "1.0.0"
 }

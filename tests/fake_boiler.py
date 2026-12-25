@@ -66,6 +66,7 @@ class FakeBoiler:
         self.values = dict(VALUES)
         self.requests: list[tuple[int, int, int]] = []
         self.exception_code: int | None = None
+        self.address_errors: dict[int, int] = {}
         self.garbage = False
         self.silent = False
         self.port = 0
@@ -80,6 +81,7 @@ class FakeBoiler:
         """Stop listening."""
         if self._server:
             self._server.close()
+            await self._server.wait_closed()
             self._server = None
 
     async def _serve(
@@ -105,6 +107,10 @@ class FakeBoiler:
             return struct.pack(">HHHBBB", transaction ^ 1, 0, 3, unit, function, 0)
         code = self.exception_code
         addresses = range(start, start + registers, 2)
+        if code is None:
+            code = next(
+                (c for a, c in self.address_errors.items() if a in addresses), None
+            )
         if code is None:
             if start not in self.values:
                 code = 2

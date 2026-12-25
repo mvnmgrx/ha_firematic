@@ -20,9 +20,12 @@ READ_HOLDING_REGISTERS = 3
 EXCEPTION_FLAG = 0x80
 ILLEGAL_DATA_ADDRESS = 2
 ILLEGAL_DATA_VALUE = 3
+DEVICE_FAILURE = 4
 
 REGISTERS_PER_VALUE = 2
 MAX_VALUES_PER_REQUEST = 40
+# Limit for a whole read in seconds. Reading all module slots takes about 4 seconds.
+READ_TIMEOUT = 30
 # No sensor connected, and no measurement at the moment (O2 without fire)
 NOT_AVAILABLE = (-333333, -9999)
 
@@ -80,6 +83,7 @@ class HerzClient:
         self._timeout = request_timeout
         self._lock = asyncio.Lock()
         self._transaction_id = 0
+        self._supported: set[int] = set()
         self._unsupported: set[int] = set()
 
     async def read(self, addresses: Iterable[int]) -> dict[int, int | None]:
@@ -89,26 +93,36 @@ class HerzClient:
         The value is None if the controller reports it as not available.
         """
         wanted = set(addresses) - self._unsupported
-        result: dict[int, int | None] = {}
         async with self._lock:
             try:
-                async with asyncio.timeout(self._timeout):
-                    reader, writer = await asyncio.open_connection(
-                        self._host, self._port
-                    )
-                try:
-                    for start, count in _blocks(wanted):
-                        result.update(
-                            await self._read_block(reader, writer, start, count)
-                        )
-                finally:
-                    writer.close()
+                async with asyncio.timeout(READ_TIMEOUT):
+                    result, unknown = await self._read_all(wanted)
             except TimeoutError as err:
                 raise HerzConnectionError("Timeout") from err
-            except (OSError, EOFError) as err:
+            except (OSError, EOFError, ValueError) as err:
+                # ValueError: the host is not a valid name
                 raise HerzConnectionError(str(err) or type(err).__name__) from err
-        self._unsupported |= wanted - result.keys()
+        # Remember unknown addresses, but not if the controller rejects everything or
+        # an address that worked before. That is a temporary problem.
+        self._supported |= result.keys()
+        if result:
+            self._unsupported |= unknown - self._supported
         return result
+
+    async def _read_all(
+        self, addresses: set[int]
+    ) -> tuple[dict[int, int | None], set[int]]:
+        """Return the values and the unknown addresses."""
+        result: dict[int, int | None] = {}
+        unknown: set[int] = set()
+        async with asyncio.timeout(self._timeout):
+            reader, writer = await asyncio.open_connection(self._host, self._port)
+        try:
+            for start, count in _blocks(addresses):
+                result |= await self._read_block(reader, writer, start, count, unknown)
+        finally:
+            writer.close()
+        return result, unknown
 
     async def _read_block(
         self,
@@ -116,20 +130,31 @@ class HerzClient:
         writer: asyncio.StreamWriter,
         start: int,
         count: int,
+        unknown: set[int],
     ) -> dict[int, int | None]:
         """Read a block, value by value if the controller rejects it as a whole."""
         try:
             values = await self._request(reader, writer, start, count)
         except HerzModbusError as err:
-            if err.code not in (ILLEGAL_DATA_ADDRESS, ILLEGAL_DATA_VALUE):
+            if err.code not in (
+                ILLEGAL_DATA_ADDRESS,
+                ILLEGAL_DATA_VALUE,
+                DEVICE_FAILURE,
+            ):
                 raise
             if count == 1:
+                if err.code != DEVICE_FAILURE:
+                    unknown.add(start)
                 return {}
             result: dict[int, int | None] = {}
             for index in range(count):
                 result.update(
                     await self._read_block(
-                        reader, writer, start + index * REGISTERS_PER_VALUE, 1
+                        reader,
+                        writer,
+                        start + index * REGISTERS_PER_VALUE,
+                        1,
+                        unknown,
                     )
                 )
             return result

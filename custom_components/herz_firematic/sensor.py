@@ -142,7 +142,6 @@ SENSORS: tuple[HerzSensorDescription, ...] = (
     _hours("hours_burn_on_out", 40050),
     _hours("hours_boiler_running", 40052),
     _hours("hours_total", 40054),
-    # Reset together with the service interval, the unit is derived
     _service("service_1_remaining", 40076),
     _service("service_2_remaining", 40078),
 )
