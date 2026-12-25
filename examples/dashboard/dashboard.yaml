@@ -1,0 +1,191 @@
+# Example dashboard for the Herz firematic integration, see README.md.
+# The entity IDs are the defaults of an English Home Assistant with modules named
+# "Buffer tank" and "Heating circuit".
+views:
+- title: Boiler
+  path: boiler
+  type: sections
+  max_columns: 3
+  icon: mdi:fire
+  sections:
+  - type: grid
+    cards:
+    - type: custom:herz-boiler-card
+      state: sensor.herz_firematic_boiler_state
+      output: sensor.herz_firematic_boiler_output
+      boiler: sensor.herz_firematic_boiler_temperature
+      demand: sensor.herz_firematic_demand_temperature
+      return: sensor.herz_firematic_return_temperature
+      return_target: sensor.herz_firematic_return_target_temperature
+      flue: sensor.herz_firematic_flue_gas_temperature
+      chamber: sensor.herz_firematic_combustion_chamber_temperature
+      oxygen: sensor.herz_firematic_flue_gas_o2
+      oxygen_target: sensor.herz_firematic_flue_gas_o2_target
+  - type: grid
+    cards:
+    - type: custom:herz-buffer-card
+      top: sensor.buffer_tank_top_temperature
+      middle: sensor.buffer_tank_middle_temperature
+      bottom: sensor.buffer_tank_bottom_temperature
+      top_target: sensor.buffer_tank_top_target_temperature
+      bottom_target: sensor.buffer_tank_bottom_target_temperature
+      outdoor: sensor.buffer_tank_outdoor_temperature
+  - type: grid
+    cards:
+    - type: custom:herz-circuit-card
+      flow: sensor.heating_circuit_flow_temperature
+      return: sensor.heating_circuit_return_temperature
+      outdoor: sensor.buffer_tank_outdoor_temperature
+  - type: grid
+    cards:
+    - type: custom:herz-history-card
+      state: sensor.herz_firematic_boiler_state
+      boiler: sensor.herz_firematic_boiler_temperature
+      return: sensor.herz_firematic_return_temperature
+      hours: 24
+    - type: custom:bubble-card
+      card_type: button
+      button_type: state
+      entity: sensor.herz_firematic_flue_gas_co2
+      name: Flue gas CO₂
+      icon: mdi:molecule-co2
+      state_content: state
+      card_layout: large
+      tap_action:
+        action: navigate
+        navigation_path: '#combustion'
+      button_action:
+        tap_action:
+          action: navigate
+          navigation_path: '#combustion'
+      sub_button:
+      - entity: sensor.herz_firematic_flue_gas_co2_target
+        name: Target
+        icon: ''
+        show_name: true
+        show_state: true
+        show_icon: false
+        state_content: state
+        show_background: true
+        tap_action:
+          action: more-info
+        state_background: false
+      grid_options:
+        columns: full
+    - type: custom:bubble-card
+      card_type: button
+      button_type: state
+      entity: sensor.herz_firematic_boiler_temperature
+      name: Boiler/return difference
+      icon: mdi:thermometer-water
+      state_content: '{{ (states(''sensor.herz_firematic_boiler_temperature'')|float(0) - states(''sensor.herz_firematic_return_temperature'')|float(0))|round(1)
+        }} °C'
+      card_layout: large
+      tap_action:
+        action: navigate
+        navigation_path: '#water'
+      button_action:
+        tap_action:
+          action: navigate
+          navigation_path: '#water'
+      sub_button:
+      - entity: sensor.herz_firematic_demand_temperature
+        name: Demand
+        icon: ''
+        show_name: true
+        show_state: true
+        show_icon: false
+        state_content: state
+        show_background: true
+        tap_action:
+          action: more-info
+        state_background: false
+      grid_options:
+        columns: full
+  - type: grid
+    cards:
+    - type: custom:herz-hours-card
+      nominal: sensor.herz_firematic_operating_hours_nominal_load
+      modulation: sensor.herz_firematic_operating_hours_modulation
+      partial: sensor.herz_firematic_operating_hours_partial_load
+      burn: sensor.herz_firematic_operating_hours_burn_on_and_burn_out
+      running: sensor.herz_firematic_boiler_running_time
+      total: sensor.herz_firematic_total_operating_hours
+    - type: tile
+      entity: sensor.herz_firematic_combustion_chamber_temperature
+      name: Combustion chamber
+      color: deep-orange
+      features:
+      - type: trend-graph
+        hours_to_show: 24
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: sensor.herz_firematic_boiler_output
+      name: Output
+      color: orange
+      features:
+      - type: trend-graph
+        hours_to_show: 24
+      grid_options:
+        columns: 6
+    - type: custom:bubble-card
+      card_type: pop-up
+      hash: '#combustion'
+      name: Combustion
+      icon: mdi:fire
+      popup_mode: adaptive-dialog
+      cards:
+      - type: history-graph
+        title: O₂ and CO₂
+        hours_to_show: 24
+        entities:
+        - entity: sensor.herz_firematic_flue_gas_o2
+          name: O₂
+        - entity: sensor.herz_firematic_flue_gas_o2_target
+          name: O₂ target
+        - entity: sensor.herz_firematic_flue_gas_co2
+          name: CO₂
+        - entity: sensor.herz_firematic_flue_gas_co2_target
+          name: CO₂ target
+      - type: history-graph
+        title: Flue gas temperature
+        hours_to_show: 24
+        entities:
+        - entity: sensor.herz_firematic_flue_gas_temperature
+          name: Flue gas
+      - type: history-graph
+        title: Combustion chamber temperature
+        hours_to_show: 24
+        entities:
+        - entity: sensor.herz_firematic_combustion_chamber_temperature
+          name: Combustion chamber
+    - type: custom:bubble-card
+      card_type: pop-up
+      hash: '#water'
+      name: Water temperatures
+      icon: mdi:thermometer-water
+      popup_mode: adaptive-dialog
+      cards:
+      - type: history-graph
+        title: Boiler
+        hours_to_show: 24
+        entities:
+        - entity: sensor.herz_firematic_boiler_temperature
+          name: Boiler
+        - entity: sensor.herz_firematic_demand_temperature
+          name: Demand
+      - type: history-graph
+        title: Return
+        hours_to_show: 24
+        entities:
+        - entity: sensor.herz_firematic_return_temperature
+          name: Return
+        - entity: sensor.herz_firematic_return_target_temperature
+          name: Target
+      - type: history-graph
+        title: Boiler state
+        hours_to_show: 24
+        entities:
+        - entity: sensor.herz_firematic_boiler_state
+          name: State
