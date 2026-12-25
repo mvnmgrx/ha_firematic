@@ -2,4 +2,4 @@
 # of the release it is made for. Update both versions together.
 -c https://raw.githubusercontent.com/home-assistant/core/2026.10.4/homeassistant/package_constraints.txt
 pytest-homeassistant-custom-component==0.13.375
-ruff
+ruff==0.17.8

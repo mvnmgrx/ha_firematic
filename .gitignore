@@ -2,3 +2,14 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .venv/
+venv/
+
+# Private or local files
+.claude/
+.env
+.idea/
+.vscode/
+*.log
+*_token
+config_entry-*.json
+secrets.yaml
