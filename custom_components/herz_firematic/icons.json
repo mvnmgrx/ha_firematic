@@ -1,5 +1,13 @@
 {
   "entity": {
+    "binary_sensor": {
+      "room_discharge": { "default": "mdi:screw-lag" },
+      "return_pump": { "default": "mdi:pump-off", "state": { "on": "mdi:pump" } },
+      "lambda_probe_heating": { "default": "mdi:heating-coil" },
+      "burn_back_flap_open": { "default": "mdi:valve-open" },
+      "burn_back_flap_closed": { "default": "mdi:valve-closed" },
+      "charging_pump": { "default": "mdi:pump-off", "state": { "on": "mdi:pump" } }
+    },
     "sensor": {
       "boiler_state": { "default": "mdi:fire" },
       "boiler_output": { "default": "mdi:gauge" },
@@ -7,6 +15,9 @@
       "oxygen_target": { "default": "mdi:target" },
       "carbon_dioxide": { "default": "mdi:molecule-co2" },
       "carbon_dioxide_target": { "default": "mdi:target" },
+      "induced_draft_fan": { "default": "mdi:fan" },
+      "induced_draft_fan_speed": { "default": "mdi:fan" },
+      "induced_draft_fan_target_speed": { "default": "mdi:target" },
       "secondary_air_damper": { "default": "mdi:valve" },
       "service_1_remaining": { "default": "mdi:wrench-clock" },
       "service_2_remaining": { "default": "mdi:wrench-clock" }

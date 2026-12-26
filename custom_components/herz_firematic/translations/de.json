@@ -121,6 +121,26 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "room_discharge": {
+        "name": "Austragung"
+      },
+      "return_pump": {
+        "name": "Rücklaufpumpe"
+      },
+      "lambda_probe_heating": {
+        "name": "Lambdasondenheizung"
+      },
+      "burn_back_flap_open": {
+        "name": "Rückbrandklappe offen"
+      },
+      "burn_back_flap_closed": {
+        "name": "Rückbrandklappe geschlossen"
+      },
+      "charging_pump": {
+        "name": "Pufferladepumpe"
+      }
+    },
     "sensor": {
       "boiler_state": {
         "name": "Kesselstatus",
@@ -232,6 +252,15 @@
       },
       "flow_temperature": {
         "name": "Vorlauftemperatur"
+      },
+      "induced_draft_fan": {
+        "name": "Saugzug"
+      },
+      "induced_draft_fan_speed": {
+        "name": "Saugzug-Drehzahl"
+      },
+      "induced_draft_fan_target_speed": {
+        "name": "Saugzug-Solldrehzahl"
       }
     }
   },

@@ -121,6 +121,26 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "room_discharge": {
+        "name": "Room discharge"
+      },
+      "return_pump": {
+        "name": "Return pump"
+      },
+      "lambda_probe_heating": {
+        "name": "Lambda probe heating"
+      },
+      "burn_back_flap_open": {
+        "name": "Burn-back flap open"
+      },
+      "burn_back_flap_closed": {
+        "name": "Burn-back flap closed"
+      },
+      "charging_pump": {
+        "name": "Charging pump"
+      }
+    },
     "sensor": {
       "boiler_state": {
         "name": "Boiler state",
@@ -232,6 +252,15 @@
       },
       "flow_temperature": {
         "name": "Flow temperature"
+      },
+      "induced_draft_fan": {
+        "name": "Induced draft fan"
+      },
+      "induced_draft_fan_speed": {
+        "name": "Induced draft fan speed"
+      },
+      "induced_draft_fan_target_speed": {
+        "name": "Induced draft fan target speed"
       }
     }
   },

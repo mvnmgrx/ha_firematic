@@ -46,9 +46,16 @@ the port to the internet.
 | 40012 | Flue gas temperature | °C | Herz |
 | 40014 | Combustion chamber temperature | °C | Herz |
 | 40016 | Stoker temperature | °C | display |
+| 40018 | Induced draft fan | % | display |
 | 40020 | Secondary air damper | % | display |
-| 40026 / 40028 | Flue gas O2 / target | % | derived |
-| 40030 / 40032 | Flue gas CO2 / target | % | derived |
+| 40022 / 40024 | Induced draft fan speed / target speed | % | display |
+| 40026 / 40028 | Flue gas O2 / target | % | display |
+| 40030 / 40032 | Flue gas CO2 / target | % | display |
+| 40034, bit 5 | Room discharge | on/off | display |
+| 40036, bit 2 | Return pump | on/off | display |
+| 40038, bit 2 | Lambda probe heating | on/off | display |
+| 40040, bit 2 | Burn-back flap open | on/off | display |
+| 40040, bit 3 | Burn-back flap closed | on/off | display |
 | 40044 | Operating hours nominal load | h | display |
 | 40046 | Operating hours modulation | h | display |
 | 40048 | Operating hours partial load | h | display |
@@ -62,10 +69,9 @@ published in a [project report of FH Burgenland][report].
 
 *display* means the value was compared with the boiler display of the test system.
 
-*derived* means the meaning was worked out from measurements and has not been compared with the
-display yet. O2 and CO2 added up to 20.1 to 20.7 % in every measurement, and both are missing when
-there is no fire. Their targets add up to 20.3 % while the boiler is running, and the O2 target
-rises when the output drops. During burn-out the controller reports targets of 0 and 20 %.
+Bits are counted from 0, the lowest bit. On the test system, the room discharge ran for only about 3
+seconds at a time. As the boiler is polled every 30 seconds, the sensor misses most of these runs.
+Do not use it to count them.
 
 The boiler state has these values, which you need for automations: `after_reset`, `off`, `ready`,
 `ignition_preparation`, `pre_ventilation`, `cold_start`, `burn_on`, `start_up`, `control`,
@@ -98,6 +104,8 @@ display:
 | 4 | Bottom temperature | Return temperature |
 | 6 | Outdoor temperature | |
 | 8 | Middle temperature | |
+| 12, bit 2 | Charging pump (on/off) | |
+| 14 | Demand temperature | |
 | 16 | Bottom target temperature | |
 | 18 | Switchover temperature (damped outdoor temperature) | |
 | 20 | Top target temperature | |

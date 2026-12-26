@@ -11,6 +11,10 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.herz_firematic.binary_sensor import (
+    BINARY_SENSORS,
+    MODULE_BINARY_SENSORS,
+)
 from custom_components.herz_firematic.client import HerzConnectionError
 from custom_components.herz_firematic.const import DOMAIN, MODULE_BUFFER_TANK
 from custom_components.herz_firematic.diagnostics import (
@@ -31,10 +35,14 @@ async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
 
 
 def _state(
-    hass: HomeAssistant, entry: MockConfigEntry, key: str, prefix: str | None = None
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    key: str,
+    prefix: str | None = None,
+    platform: str = "sensor",
 ) -> str:
     entity_id = er.async_get(hass).async_get_entity_id(
-        "sensor", DOMAIN, f"{prefix or entry.entry_id}_{key}"
+        platform, DOMAIN, f"{prefix or entry.entry_id}_{key}"
     )
     assert entity_id
     state = hass.states.get(entity_id)
@@ -54,6 +62,8 @@ async def test_sensors(
     assert _state(hass, entry, "boiler_output") == "100.0"
     assert _state(hass, entry, "hours_total") == "42897.1"
     assert _state(hass, entry, "service_1_remaining") == "170.0"
+    assert _state(hass, entry, "induced_draft_fan") == "34.0"
+    assert _state(hass, entry, "induced_draft_fan_speed") == "57.2"
 
     # -9999 is what the boiler reports for O2 when there is no fire
     boiler.values |= {40000: -333333, 40004: 99, 40026: -9999}
@@ -75,6 +85,51 @@ async def test_sensors(
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_binary_sensors(
+    hass: HomeAssistant, entry_with_modules: MockConfigEntry, boiler: FakeBoiler
+) -> None:
+    """Every binary sensor shows its own bit."""
+    entry = entry_with_modules
+    await _setup(hass, entry)
+    buffer = next(iter(entry.subentries))
+
+    def states() -> dict[str, str]:
+        result = {
+            sensor.key: _state(hass, entry, sensor.key, platform="binary_sensor")
+            for sensor in BINARY_SENSORS
+        }
+        pump = _state(hass, entry, "charging_pump", buffer, "binary_sensor")
+        return result | {"charging_pump": pump}
+
+    assert len(hass.states.async_all("binary_sensor")) == len(states())
+    assert states() == {
+        "room_discharge": "off",
+        "return_pump": "on",
+        "lambda_probe_heating": "on",
+        "burn_back_flap_open": "on",
+        "burn_back_flap_closed": "off",
+        "charging_pump": "on",
+    }
+
+    # Read while the boiler was ready, except for the discharge
+    boiler.values |= {40034: 96, 40036: 192, 40038: 1, 40040: 250, 41012: 0}
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert states() == {
+        "room_discharge": "on",
+        "return_pump": "off",
+        "lambda_probe_heating": "off",
+        "burn_back_flap_open": "off",
+        "burn_back_flap_closed": "on",
+        "charging_pump": "off",
+    }
+
+    boiler.values[40036] = -333333
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert states()["return_pump"] == STATE_UNKNOWN
 
 
 async def test_unknown_address_has_no_entity(
@@ -100,6 +155,7 @@ async def test_modules(
     assert _state(hass, entry, "flow_temperature", circuit.subentry_id) == "75.8"
     assert _state(hass, entry, "return_temperature", circuit.subentry_id) == "42.1"
     assert _state(hass, entry, "return_temperature") == "66.6"
+    assert _state(hass, entry, "demand_temperature", buffer.subentry_id) == "85.0"
 
     def devices() -> dict[str | None, dr.DeviceEntry]:
         registry = dr.async_get(hass)
@@ -195,6 +251,11 @@ def test_translations() -> None:
 
     assert keys(languages[0]) == keys(languages[1])
     sensors = languages[0]["entity"]["sensor"]
+    assert set(languages[0]["entity"]["binary_sensor"]) == {
+        sensor.translation_key
+        for group in (BINARY_SENSORS, *MODULE_BINARY_SENSORS.values())
+        for sensor in group
+    }
     assert set(sensors) == {
         sensor.translation_key
         for group in (SENSORS, *MODULE_SENSORS.values())

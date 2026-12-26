@@ -3,12 +3,13 @@
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
 
+from .binary_sensor import BINARY_SENSORS, MODULE_BINARY_SENSORS
 from .client import HerzClient
-from .const import CONF_UNIT_ID
+from .const import CONF_SLOT, CONF_UNIT_ID, MODULE_BASE, MODULE_SIZE
 from .coordinator import HerzConfigEntry, HerzCoordinator
-from .sensor import SENSORS, module_sensors
+from .sensor import MODULE_SENSORS, SENSORS
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: HerzConfigEntry) -> bool:
@@ -16,9 +17,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: HerzConfigEntry) -> bool
     client = HerzClient(
         entry.data[CONF_HOST], entry.data[CONF_PORT], entry.data[CONF_UNIT_ID]
     )
-    addresses = {sensor.address for sensor in SENSORS}
+    addresses = {description.address for description in (*SENSORS, *BINARY_SENSORS)}
     for subentry in entry.subentries.values():
-        addresses |= {sensor.address for sensor in module_sensors(subentry)}
+        start = MODULE_BASE + subentry.data[CONF_SLOT] * MODULE_SIZE
+        addresses |= {
+            start + description.address
+            for descriptions in (MODULE_SENSORS, MODULE_BINARY_SENSORS)
+            for description in descriptions.get(subentry.subentry_type, ())
+        }
     coordinator = HerzCoordinator(hass, entry, client, frozenset(addresses))
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
