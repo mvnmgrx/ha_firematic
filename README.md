@@ -10,8 +10,8 @@ This is an unofficial project and not affiliated with Herz.
 ## Supported devices
 
 Developed and tested with a single **firematic 20** (20-60 series, software 01.80). Other Herz
-boilers with T-CONTROL may work, but nobody has tested them yet. Values your controller does not
-know are left out.
+boilers with T-CONTROL may work, but nobody has tested them yet. If your boiler does not provide one
+of the values listed below, the integration simply does not create an entity for it.
 
 ## Installation
 
@@ -27,15 +27,20 @@ Requires Home Assistant 2026.10.4 or newer.
 4. Go to **Settings → Devices & services → Add integration** and choose **Herz firematic**. Enter
    the address of the boiler. Port 502 and unit ID 1 are the defaults.
 
-The boiler is polled every 30 seconds. If its address changes, use **Reconfigure** in the menu of
-the integration. The integration is available in English and German.
+By default, the boiler is polled every 30 seconds. Use **Configure** (the gear icon) of the
+integration to choose between 1 and 300 seconds. Short intervals increase the size of the Home
+Assistant database. If the address of the boiler changes, use **Reconfigure** in the menu of the
+integration. The integration is available in English and German.
 
 Modbus TCP has no password or encryption. Keep the boiler in your home network and do not forward
 the port to the internet.
 
-## Sensors
+## Boiler values
 
-| Address | Sensor | Unit | Source |
+These values belong to the boiler itself. Buffer tanks and heating circuits are described under
+[Modules](#modules).
+
+| Address | Value | Unit | Source |
 |---|---|---|---|
 | 40000 | Boiler temperature | °C | Herz |
 | 40002 | Demand temperature | °C | Herz |
@@ -60,8 +65,8 @@ the port to the internet.
 | 40046 | Operating hours modulation | h | display |
 | 40048 | Operating hours partial load | h | display |
 | 40050 | Operating hours burn-on and burn-out | h | display |
-| 40052 | Boiler running time | h | display |
-| 40054 | Total operating hours | h | display |
+| 40052 | Boiler running time (sum of the four above) | h | display |
+| 40054 | Total operating hours (also counts time without fire) | h | display |
 | 40076 / 40078 | Time until service 1 / 2 | h | display |
 
 *Herz* means the address appears in an excerpt of the manufacturer's Modbus parameter list (2022),
@@ -69,17 +74,22 @@ published in a [project report of FH Burgenland][report].
 
 *display* means the value was compared with the boiler display of the test system.
 
+The demand temperature is the temperature currently requested from the boiler. It drops to 0 when no
+heat is requested.
+
+The burn-back flap reports its two end positions separately, so there are two sensors.
+
 Bits are counted from 0, the lowest bit. On the test system, the room discharge ran for only about 3
-seconds at a time. As the boiler is polled every 30 seconds, the sensor misses most of these runs.
-Do not use it to count them.
+seconds at a time. With the default polling interval of 30 seconds, the sensor misses most of these
+runs. Do not use it to count them.
 
 The boiler state has these values, which you need for automations: `after_reset`, `off`, `ready`,
 `ignition_preparation`, `pre_ventilation`, `cold_start`, `burn_on`, `start_up`, `control`,
 `burn_out`, `chimney_sweep`, `lambda_calibration`, `suction`, `burner_cleaning`, `ignition`,
 `restart`, `reheating`, `warm_start`, `waiting`.
 
-A sensor is *unknown* when the boiler reports no reading, for example O2 without a fire or an input
-without a connected probe. All sensors are *unavailable* when the boiler cannot be reached.
+A value is *unknown* when the boiler reports no reading, for example O2 without a fire or an input
+without a connected probe. All values are *unavailable* when the boiler cannot be reached.
 
 ## Modules
 
@@ -90,7 +100,8 @@ modules. The registers do not tell the type of a module, so you add your modules
 2. Open **Settings → Devices & services → Herz firematic** and choose **Add buffer tank** or **Add
    heating circuit**. The boiler must be reachable.
 3. Select the number and enter a name. Only numbers in use are listed, with their current
-   temperatures to help you recognize them.
+   temperatures to help you recognize them. Time programs (*Zeitbetrieb*) also have a number on the
+   display, but no values, so they are missing in the list.
 
 Each module becomes a device of its own. You can change its number and name later without losing the
 history.
@@ -140,10 +151,8 @@ The cards, the dashboard and instructions are in [examples/dashboard](examples/d
 - Function code 3. Each value is a signed 32-bit integer in two registers, high word first. Most
   values are in tenths. The boiler state (40004) and the time until service (40076, 40078) are whole
   numbers.
-- The demand temperature drops to 0 when no heat is requested.
-- The T-CONTROL is modular. From 41000 there are 69 slots with 12 values each, 40 addresses apart.
-  Empty slots start with `2` and contain no readings. The slot is the number on the boiler display:
-  `i002` starts at 41000 + 40 × 2 = 41080.
+- From 41000 there is room for 69 modules with 12 values each, 40 addresses apart. The first value
+  of an unused module number is `2`, and the others contain no readings.
 - `-333333` appears to mean "no sensor". `-9999` is reported for O2 and CO2 when there is no fire.
   Both are shown as unknown.
 - Reading a single register, or a block that includes an unknown address, is rejected.
