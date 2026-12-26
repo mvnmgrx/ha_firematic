@@ -70,6 +70,14 @@ const PICTURE = `
   .cold path:first-child { stroke: #2560b4; stroke-width: 8; }
   .cold path:last-child { stroke: #7db4f0; stroke-width: 2.5; }
   .arrow { fill: var(--secondary-text-color); opacity: .55; }
+  .go { fill: #2fa836; opacity: 0; transition: opacity .6s; }
+  .on .go { opacity: 1; }
+  .run { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 15; opacity: 0;
+         animation: run 1.6s linear infinite; transition: opacity .6s; }
+  .run.back { animation-direction: reverse; }
+  .flow .run { opacity: .8; }
+  @keyframes run { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { .run { animation: none; stroke-dasharray: none; stroke-width: 2; } }
 `;
 const pipe = (kind, d) => `<g class="pipe ${kind}"><path d="${d}"/><path d="${d}"/></g>`;
 // Circulation pump, centred on the pipe
@@ -81,7 +89,21 @@ const pump = (x, y, turn = 0) => `<g transform="translate(${x} ${y}) rotate(${tu
 const mixer = (x, y, turn = 0) => `<g transform="translate(${x} ${y}) rotate(${turn})">
   <path d="M-11-6h5v-5h12v5h5v12h-22z" fill="#efe6c8" stroke="#a89c74"/>
   <rect x="-12" y="9" width="24" height="9" fill="#2a2a2e" stroke="#6b7684"/><rect x="-12" y="18" width="24" height="8" fill="#d8402a"/><rect x="-5" y="26" width="10" height="4" fill="#2a2a2e"/></g>`;
-const arrow = (x, y, turn) => `<path class="arrow" transform="translate(${x} ${y}) rotate(${turn})" d="M-13-4h13v-6l13 10-13 10v-6h-13z"/>`;
+const arrow = (x, y, turn, cls = "arrow") => `<path class="${cls}" transform="translate(${x} ${y}) rotate(${turn})" d="M-13-4h13v-6l13 10-13 10v-6h-13z"/>`;
+// Pump with a green arrow while it is running, like on the boiler display. Only drawn without an entity.
+const livePump = (config, x, y, turn) => !config.pump ? pump(x, y) : `<g class="hit" id="pump" data-e="pump" tabindex="0" role="button">
+  <title></title><rect x="${x - 26}" y="${y - 28}" width="52" height="66" fill="transparent"/>${pump(x, y)}${arrow(x, y + 27, turn, "go")}</g>`;
+// Returns null if the state is not known
+const updatePump = (hass, config, $) => {
+  if (!config.pump) return null;
+  const so = hass.states[config.pump], on = so?.state === "on";
+  const state = so && hass.formatEntityState ? hass.formatEntityState(so) : so?.state ?? "–";
+  const text = `${so?.attributes.friendly_name ?? config.pump}: ${state}`;
+  $("pump").classList.toggle("on", on);
+  $("pump").setAttribute("aria-label", text);
+  $("pump").querySelector("title").textContent = text;
+  return on || so?.state === "off" ? on : null;
+};
 // Framed value like on the boiler display, with the label above
 const value = (key, x, y, label = "") => `<g class="hit" data-e="${key}" tabindex="0" role="button">
   <rect x="${x - 3}" y="${y - 20}" width="84" height="46" fill="transparent"/>
@@ -129,9 +151,6 @@ class HerzBoilerCard extends HTMLElement {
         .steps .now { color: var(--primary-text-color); font-weight: 600; }
         .steps .now::before { background: var(--p-heat); }
         ${PICTURE}
-        .run { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 15; opacity: 0;
-               animation: run 1.6s linear infinite; transition: opacity .6s; }
-        .flow .run { opacity: .8; }
         #flame { transform-origin: 180px 303px; transition: transform 1.2s ease-out, opacity 1.2s; }
         #flame path { transform-origin: 180px 303px; animation: lick 1.7s ease-in-out infinite alternate; }
         #flame path:nth-child(2) { animation-duration: 1.2s; }
@@ -139,10 +158,9 @@ class HerzBoilerCard extends HTMLElement {
         .gas { fill: none; stroke: #ffa04a; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 7 5; opacity: 0; transition: opacity 1.2s;
                animation: gas 1.2s linear infinite; }
         .fire .gas { opacity: 1; }
-        @keyframes run { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
         @keyframes gas { from { stroke-dashoffset: 12; } to { stroke-dashoffset: 0; } }
         @keyframes lick { from { transform: scale(1, .94) skewX(-2deg); } to { transform: scale(.95, 1.05) skewX(2.5deg); } }
-        @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .run { stroke-dasharray: none; stroke-width: 2; } }
+        @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
         .meters { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; align-items: start; }
         .m { display: block; }
         .m > div:first-child { display: flex; justify-content: space-between; align-items: center; height: 24px; font-size: .85rem; color: var(--secondary-text-color); }
@@ -157,7 +175,7 @@ class HerzBoilerCard extends HTMLElement {
         <div class="steps">${STEPS.map(([n]) => `<span>${n()}</span>`).join("")}</div>
         <svg viewBox="0 0 400 260" role="group" aria-label="${tr("Kessel", "Boiler")}">
           ${pipe("hot", "M174 112L202 94H396")}${pipe("cold", "M174 176L202 198H396")}${pipe("hot", "M350 94V190")}
-          <path class="run" d="M178 110L202 94H396" style="animation-direction:reverse"/><path class="run" d="M178 179L202 198H396"/>
+          <path class="run" d="M178 110L202 94H396"/><path class="run back" d="M178 179L202 198H396"/>
           <g transform="translate(-56.2 -88) scale(.86)" stroke-linejoin="round">
             <path d="M271 156h12q4 0 4 5v22q0 7-7 7h-9z" fill="#b3bac4" stroke="#6b7684"/><path d="M279 156v-14" stroke="#8b94a0" stroke-width="9"/>
             <path class="gas" d="M279 166v-36"/>
@@ -180,7 +198,7 @@ class HerzBoilerCard extends HTMLElement {
             <path d="M70 246L98 238L116 241V252L112 252Z" fill="#f4f6f8" stroke="#6b7684"/><path d="M70 246L113 252V336L70 327Z" fill="#d3d8de" stroke="#6b7684"/>
             <path d="M106 276L122 270L158 276V284Z" fill="#1f6d3c"/><path d="M106 276L158 284V353L128 359L106 350Z" fill="#dfe3e8" stroke="#6b7684"/><path d="M128 280V359" stroke="#8b94a0"/>
           </g>
-          ${pump(222, 198)}${mixer(350, 198)}${arrow(370, 146, 90)}${arrow(384, 217, 180)}
+          ${livePump(this._c, 222, 198, 180)}${mixer(350, 198)}${arrow(370, 146, 90)}${arrow(384, 217, 180)}
           ${value("flue", 252, 4)}<text class="l" x="246" y="22" text-anchor="end">${tr("Abgas", "Flue gas")}</text>
           ${value("boiler", 252, 56)}
           ${value("return", 252, 130, tr("Rücklauf", "Return"))}<text class="l" x="252" y="172" id="rett"></text>
@@ -226,7 +244,7 @@ class HerzBoilerCard extends HTMLElement {
 
     const burning = phase === "heat" || phase === "out" || phase === "start";
     root.querySelector("svg").classList.toggle("fire", burning);
-    root.querySelector("svg").classList.toggle("flow", phase === "heat" && wants);
+    root.querySelector("svg").classList.toggle("flow", updatePump(hass, c, $) ?? (phase === "heat" && wants));
     const size = phase === "start" ? 0.45 : 0.45 + 0.55 * Math.min((v.output ?? 0) / 100, 1);
     $("flame").style.transform = `scale(${burning ? size : 0.1})`;
     $("flame").style.opacity = burning ? 1 : 0;
@@ -271,7 +289,7 @@ class HerzPictureCard extends HTMLElement {
           header button { font-size: .9rem; color: var(--secondary-text-color); margin-top: 2px; }
         </style>
         <ha-card><header><h2></h2><button data-e="outdoor"></button></header>
-          <svg viewBox="0 0 400 260" role="group" aria-label="${title}">${picture()}</svg></ha-card>`;
+          <svg viewBox="0 0 400 260" role="group" aria-label="${title}">${picture(this._c)}</svg></ha-card>`;
       root.querySelector("h2").textContent = this._c.title || title;
       bindDetails(this);
       this._built = true;
@@ -279,7 +297,9 @@ class HerzPictureCard extends HTMLElement {
     this.toggleAttribute("dark", !!hass.themes?.darkMode);
     const v = Object.fromEntries(keys.map((k) => [k, num(hass, this._c[k])]));
     this.shadowRoot.querySelector("header button").textContent = `${tr("Außentemperatur", "Outdoor temperature")} ${fmt(v.outdoor, "°C")}`;
-    this._update(v, (id) => this.shadowRoot.getElementById(id));
+    const $ = (id) => this.shadowRoot.getElementById(id);
+    this.shadowRoot.querySelector("svg").classList.toggle("flow", updatePump(hass, this._c, $) === true);
+    this._update(v, $);
   }
 }
 
@@ -293,12 +313,13 @@ const waterColor = (v) => {
 class HerzBufferCard extends HerzPictureCard {
   static keys = ["top", "middle", "bottom", "top_target", "bottom_target", "outdoor"];
   static get title() { return tr("Pufferspeicher", "Buffer tank"); }
-  static picture = () => `
+  static picture = (config) => `
     <defs>
       <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop id="s-top" offset=".12"/><stop id="s-middle" offset=".5"/><stop id="s-bottom" offset=".88"/></linearGradient>
       <linearGradient id="steel"><stop stop-color="#a9b1bb"/><stop offset=".45" stop-color="#eceff2"/><stop offset="1" stop-color="#9aa3ae"/></linearGradient>
     </defs>
-    ${pipe("hot", "M4 50H142")}${pipe("cold", "M4 216H142")}${pump(72, 50)}
+    ${pipe("hot", "M4 50H142")}${pipe("cold", "M4 216H142")}
+    <path class="run" d="M4 50H136"/><path class="run back" d="M4 216H136"/>${livePump(config, 72, 50, 0)}
     <path d="M136 20V240Q190 256 246 240V20Z" fill="url(#steel)" stroke="#6b7684"/>
     <path d="M136 20Q190 32 246 20V13Q190 1 136 13Z" fill="#40322e"/><path d="M136 13Q190 25 246 13Q190 1 136 13Z" fill="#5d4a44"/>
     <path d="M147 31Q162 33 178 34V239Q162 238 147 235Z" fill="url(#water)" stroke="#2a2a2e" stroke-width="1.5"/>

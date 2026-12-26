@@ -3,9 +3,10 @@
 ![Boiler dashboard with demo values](screenshot.png)
 
 The pictures of the boiler, buffer tank and heating circuit follow the overview pages of the
-T-CONTROL. Select a value to see its history. The flame and the flow in the pipes appear when the
-boiler is burning. The pumps and mixers are only drawn, they do not show whether they are running.
-The screenshot shows made-up values.
+T-CONTROL. Select a value or a pump to see its history. The flame appears when the boiler is
+burning. While the return pump or the charging pump is running, a green arrow appears below it and
+the water in the pipes of that card moves. The mixers and the pump of the heating circuit are only
+drawn, they do not show whether they are running. The screenshot shows made-up values.
 
 ## The system in this example
 
@@ -29,12 +30,12 @@ The parts in the pictures have these names on the German display:
 |---|---|---|---|
 | Boiler | Upper pipe | Kesseltemperatur | Boiler temperature |
 | Boiler | Lower pipe | Rücklauftemperatur | Return temperature |
-| Boiler | Pump in the lower pipe | RL-Pumpe | |
+| Boiler | Pump in the lower pipe | RL-Pumpe | Return pump |
 | Boiler | Mixer between the pipes | RL-Mischer | |
 | Boiler | Fire | Brennraum, Feuerraumtemperatur | Combustion chamber temperature |
 | Boiler | Flue | Abgastemperatur | Flue gas temperature |
 | Buffer tank | From top to bottom | Puffer Oben, Mitte, Unten | Top, middle, bottom |
-| Buffer tank | Pump in the upper pipe | Pufferladepumpe | |
+| Buffer tank | Pump in the upper pipe | Pufferladepumpe | Charging pump |
 | Heating circuit | Red pipe to the radiator | Vorlauftemperatur | Flow temperature |
 | Heating circuit | Blue pipe from the radiator | Rücklauftemperatur | Return temperature |
 | Heating circuit | Pump in the red pipe | Heizkreispumpe | |

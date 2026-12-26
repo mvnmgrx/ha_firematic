@@ -21,6 +21,7 @@ views:
       chamber: sensor.herz_firematic_combustion_chamber_temperature
       oxygen: sensor.herz_firematic_flue_gas_o2
       oxygen_target: sensor.herz_firematic_flue_gas_o2_target
+      pump: binary_sensor.herz_firematic_return_pump
   - type: grid
     cards:
     - type: custom:herz-buffer-card
@@ -30,6 +31,7 @@ views:
       top_target: sensor.buffer_tank_top_target_temperature
       bottom_target: sensor.buffer_tank_bottom_target_temperature
       outdoor: sensor.buffer_tank_outdoor_temperature
+      pump: binary_sensor.buffer_tank_charging_pump
   - type: grid
     cards:
     - type: custom:herz-circuit-card
