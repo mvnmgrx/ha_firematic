@@ -116,18 +116,6 @@ display:
 
 The cards, the dashboard and instructions are in [examples/dashboard](examples/dashboard/README.md).
 
-## Help identify more values
-
-The boiler reports many more values, for example for other types of modules, but there is no public
-register list. You can help:
-
-1. Take photos of the status pages on the boiler display.
-2. At the same time, download the diagnostics: **Settings → Devices & services → Herz firematic → ⋮
-   → Download diagnostics**. The file contains all raw register values. The address of your boiler
-   is removed.
-3. Check the photos for passwords and network settings. Then open an issue with both, and mention
-   the boiler model and software version.
-
 ## Protocol notes
 
 - Function code 3. Each value is a signed 32-bit integer in two registers, high word first. Most
@@ -144,15 +132,10 @@ register list. You can help:
   header run into a timeout.
 - The controller closes a connection after about one second without a request.
 
-## Development
+## Contributing
 
-```
-pip install -r requirements_test.txt
-ruff check . && ruff format --check .
-pytest
-```
-
-The tests run against a small Modbus server that imitates the behaviour above.
+Many values are still unknown. Photos of your boiler display help as much as code, see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
