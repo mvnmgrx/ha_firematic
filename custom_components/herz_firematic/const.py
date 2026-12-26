@@ -1,6 +1,5 @@
 """Constants for the Herz firematic integration."""
 
-from datetime import timedelta
 import logging
 
 DOMAIN = "herz_firematic"
@@ -9,7 +8,10 @@ LOGGER = logging.getLogger(__package__)
 CONF_UNIT_ID = "unit_id"
 DEFAULT_PORT = 502
 DEFAULT_UNIT_ID = 1
-SCAN_INTERVAL = timedelta(seconds=30)
+# Seconds between two polls
+DEFAULT_SCAN_INTERVAL = 30
+MIN_SCAN_INTERVAL = 1
+MAX_SCAN_INTERVAL = 300
 
 BOILER_TEMPERATURE = 40000
 

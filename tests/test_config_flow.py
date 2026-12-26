@@ -1,11 +1,13 @@
 """Tests for the config flow."""
 
+from datetime import timedelta
+
 from homeassistant.config_entries import (
     SOURCE_USER,
     ConfigEntryState,
     SubentryFlowResult,
 )
-from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 import pytest
@@ -104,6 +106,28 @@ async def _start_module_flow(
     return await hass.config_entries.subentries.async_init(
         (entry.entry_id, subentry_type), context={"source": SOURCE_USER}
     )
+
+
+async def test_polling_interval(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """The polling interval has a default and limits, and a change takes effect."""
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.runtime_data.update_interval == timedelta(seconds=30)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    for invalid in (0, 301):
+        with pytest.raises(InvalidData):
+            await hass.config_entries.options.async_configure(
+                result["flow_id"], {CONF_SCAN_INTERVAL: invalid}
+            )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_SCAN_INTERVAL: 1}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options == {CONF_SCAN_INTERVAL: 1}
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.runtime_data.update_interval == timedelta(seconds=1)
 
 
 def _options(result: SubentryFlowResult) -> dict[str, str]:

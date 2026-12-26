@@ -38,6 +38,19 @@
       "reconfigure_successful": "The connection was changed."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "scan_interval": "Polling interval"
+        },
+        "data_description": {
+          "scan_interval": "1 to 300 seconds, 30 by default. Short intervals increase the size of the Home Assistant database."
+        }
+      }
+    }
+  },
   "config_subentries": {
     "buffer_tank": {
       "entry_type": "Buffer tank",

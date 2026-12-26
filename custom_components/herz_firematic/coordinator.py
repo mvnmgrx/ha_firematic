@@ -1,11 +1,14 @@
 """Data update coordinator for the Herz firematic integration."""
 
+from datetime import timedelta
+
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .client import HerzClient, HerzError, HerzResponseError
-from .const import BOILER_TEMPERATURE, DOMAIN, LOGGER, SCAN_INTERVAL
+from .const import BOILER_TEMPERATURE, DEFAULT_SCAN_INTERVAL, DOMAIN, LOGGER
 
 type HerzConfigEntry = ConfigEntry[HerzCoordinator]
 
@@ -28,7 +31,9 @@ class HerzCoordinator(DataUpdateCoordinator[dict[int, int | None]]):
             LOGGER,
             config_entry=entry,
             name=DOMAIN,
-            update_interval=SCAN_INTERVAL,
+            update_interval=timedelta(
+                seconds=entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+            ),
         )
         self.client = client
         self._addresses = addresses

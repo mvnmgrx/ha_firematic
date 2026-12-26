@@ -34,7 +34,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HerzConfigEntry) -> bool
 
 
 async def _async_reload(hass: HomeAssistant, entry: HerzConfigEntry) -> None:
-    """Reload after the connection or a module was changed."""
+    """Reload after the connection, the options or a module were changed."""
     hass.config_entries.async_schedule_reload(entry.entry_id)
 
 
