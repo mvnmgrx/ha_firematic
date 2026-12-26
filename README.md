@@ -83,8 +83,8 @@ without a connected probe. All sensors are *unavailable* when the boiler cannot 
 
 ## Modules
 
-Buffer tanks and heating circuits are modules of the T-CONTROL. The registers do not tell the type
-of a module, so you add them yourself:
+The T-CONTROL manages buffer tanks, heating circuits and other parts of the heating system as
+modules. The registers do not tell the type of a module, so you add your modules yourself:
 
 1. Note the number of the module on the boiler display, for example `i000`.
 2. Open **Settings → Devices & services → Herz firematic** and choose **Add buffer tank** or **Add
@@ -95,20 +95,39 @@ of a module, so you add them yourself:
 Each module becomes a device of its own. You can change its number and name later without losing the
 history.
 
-A module starts at address 41000 + 40 × number. These values are known so far, all compared with the
-display:
+### Known modules
 
-| Offset | Buffer tank | Heating circuit |
+What a register means depends on the type of the module. So far, these two types are known. All
+values were compared with the display.
+
+The address of a value is 41000 + 40 × module number + offset. For example, the top temperature of a
+buffer tank with the number `i002` is at 41000 + 40 × 2 + 2 = 41082.
+
+#### Buffer tank
+
+| Offset | Value | Unit |
 |---|---|---|
-| 2 | Top temperature | Flow temperature |
-| 4 | Bottom temperature | Return temperature |
-| 6 | Outdoor temperature | |
-| 8 | Middle temperature | |
-| 12, bit 2 | Charging pump (on/off) | |
-| 14 | Demand temperature | |
-| 16 | Bottom target temperature | |
-| 18 | Switchover temperature (damped outdoor temperature) | |
-| 20 | Top target temperature | |
+| 2 | Top temperature | °C |
+| 4 | Bottom temperature | °C |
+| 6 | Outdoor temperature | °C |
+| 8 | Middle temperature | °C |
+| 12, bit 2 | Charging pump | on/off |
+| 14 | Demand temperature | °C |
+| 16 | Bottom target temperature | °C |
+| 18 | Switchover temperature (damped outdoor temperature) | °C |
+| 20 | Top target temperature | °C |
+
+#### Heating circuit
+
+| Offset | Value | Unit |
+|---|---|---|
+| 2 | Flow temperature | °C |
+| 4 | Return temperature | °C |
+
+#### Other modules
+
+Other types cannot be added yet, because their registers are unknown. If you have one, you can
+[help identify its values](CONTRIBUTING.md#help-identify-values).
 
 ## Example dashboard
 
