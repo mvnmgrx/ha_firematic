@@ -73,7 +73,7 @@
         },
         "reconfigure": {
           "title": "Pufferspeicher ändern",
-          "description": "Aufgelistet sind nur Module, die noch nicht eingerichtet sind.",
+          "description": "Aufgelistet sind dieses Modul und alle, die noch nicht eingerichtet sind.",
           "data": {
             "slot": "Nummer",
             "name": "Name"
@@ -83,6 +83,9 @@
             "name": "So heißt das Gerät in Home Assistant."
           }
         }
+      },
+      "progress": {
+        "search": "Suche die belegten Module am Kessel …"
       },
       "abort": {
         "already_configured": "Dieses Modul ist bereits eingerichtet.",
@@ -113,7 +116,7 @@
         },
         "reconfigure": {
           "title": "Heizkreis ändern",
-          "description": "Aufgelistet sind nur Module, die noch nicht eingerichtet sind.",
+          "description": "Aufgelistet sind dieses Modul und alle, die noch nicht eingerichtet sind.",
           "data": {
             "slot": "Nummer",
             "name": "Name"
@@ -123,6 +126,9 @@
             "name": "So heißt das Gerät in Home Assistant."
           }
         }
+      },
+      "progress": {
+        "search": "Suche die belegten Module am Kessel …"
       },
       "abort": {
         "already_configured": "Dieses Modul ist bereits eingerichtet.",

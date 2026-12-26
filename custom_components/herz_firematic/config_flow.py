@@ -1,5 +1,6 @@
 """Config flow for the Herz firematic integration."""
 
+import asyncio
 from typing import Any
 
 from homeassistant.config_entries import (
@@ -22,11 +23,10 @@ from homeassistant.helpers.selector import (
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
-    SelectSelectorMode,
 )
 import voluptuous as vol
 
-from .client import HerzClient, HerzConnectionError, HerzError
+from .client import HerzClient, HerzConnectionError, HerzError, HerzResponseError
 from .const import (
     BOILER_TEMPERATURE,
     CONF_SLOT,
@@ -179,6 +179,8 @@ class HerzOptionsFlow(OptionsFlow):
 class ModuleSubentryFlow(ConfigSubentryFlow):
     """Add or change a module of the T-CONTROL."""
 
+    _search: asyncio.Task[list[SelectOptionDict]] | None = None
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
@@ -212,49 +214,21 @@ class ModuleSubentryFlow(ConfigSubentryFlow):
         self, suggested_values: dict[str, str]
     ) -> SubentryFlowResult:
         """Show the form with all modules that are not configured yet."""
-        entry = self._get_entry()
-        if entry.state is not ConfigEntryState.LOADED:
-            return self.async_abort(reason="not_loaded")
-        current: int | None = None
-        if self.source == SOURCE_RECONFIGURE:
-            current = self._get_reconfigure_subentry().data[CONF_SLOT]
-        configured = {s.data[CONF_SLOT] for s in entry.subentries.values()} - {current}
-        slots = {
-            slot: MODULE_BASE + slot * MODULE_SIZE
-            for slot in range(MODULE_COUNT)
-            if slot not in configured
-        }
-        preview = MODULE_PREVIEW[self._subentry_type]
+        if self._search is None:
+            if self._get_entry().state is not ConfigEntryState.LOADED:
+                return self.async_abort(reason="not_loaded")
+            self._search = self.hass.async_create_task(self._async_find_modules())
+            return await self.async_step_search()
         try:
-            values = await entry.runtime_data.client.read(
-                start + offset for start in slots.values() for offset in (0, *preview)
-            )
+            options = await self._search
         except HerzError:
             return self.async_abort(reason="cannot_connect")
-        if not values:
-            return self.async_abort(reason="cannot_connect")
-
-        options = []
-        for slot, start in slots.items():
-            if slot != current and values.get(start, MODULE_EMPTY) == MODULE_EMPTY:
-                continue
-            temperatures = " / ".join(
-                "?" if raw is None else f"{raw / 10:.1f}"
-                for raw in (values.get(start + offset) for offset in preview)
-            )
-            options.append(
-                SelectOptionDict(
-                    value=str(slot), label=f"{slot:03} ({temperatures} °C)"
-                )
-            )
         if not options:
             return self.async_abort(reason="no_modules")
         schema = vol.Schema(
             {
                 vol.Required(CONF_SLOT): SelectSelector(
-                    SelectSelectorConfig(
-                        options=options, mode=SelectSelectorMode.DROPDOWN
-                    )
+                    SelectSelectorConfig(options=options)
                 ),
                 vol.Required(CONF_NAME): vol.All(
                     cv.string, vol.Strip, vol.Length(min=1)
@@ -265,3 +239,55 @@ class ModuleSubentryFlow(ConfigSubentryFlow):
             step_id=self.source,
             data_schema=self.add_suggested_values_to_schema(schema, suggested_values),
         )
+
+    async def async_step_search(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Show the progress, because the search takes about two seconds."""
+        assert self._search
+        if not self._search.done():
+            return self.async_show_progress(
+                step_id="search", progress_action="search", progress_task=self._search
+            )
+        return self.async_show_progress_done(next_step_id=self.source)
+
+    async def _async_find_modules(self) -> list[SelectOptionDict]:
+        """Return all modules in use that are not configured yet."""
+        entry = self._get_entry()
+        current: int | None = None
+        if self.source == SOURCE_RECONFIGURE:
+            current = self._get_reconfigure_subentry().data[CONF_SLOT]
+        configured = {s.data[CONF_SLOT] for s in entry.subentries.values()} - {current}
+        slots = {
+            slot: MODULE_BASE + slot * MODULE_SIZE
+            for slot in range(MODULE_COUNT)
+            if slot not in configured
+        }
+        preview = MODULE_PREVIEW[self._subentry_type]
+        client = entry.runtime_data.client
+        # Every slot takes a request, so read the temperatures of used slots only
+        used = await client.read(slots.values())
+        if not used:
+            raise HerzResponseError("No module can be read")
+        slots = {
+            slot: start
+            for slot, start in slots.items()
+            if slot == current or used.get(start, MODULE_EMPTY) != MODULE_EMPTY
+        }
+        if not slots:
+            return []
+        values = await client.read(
+            start + offset for start in slots.values() for offset in preview
+        )
+        options = []
+        for slot, start in slots.items():
+            temperatures = " / ".join(
+                "?" if raw is None else f"{raw / 10:.1f}"
+                for raw in (values.get(start + offset) for offset in preview)
+            )
+            options.append(
+                SelectOptionDict(
+                    value=str(slot), label=f"{slot:03} ({temperatures} °C)"
+                )
+            )
+        return options

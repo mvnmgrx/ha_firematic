@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE,
     SOURCE_USER,
     ConfigEntryState,
     SubentryFlowResult,
@@ -103,9 +104,22 @@ async def test_reconfigure_to_other_entry(
 async def _start_module_flow(
     hass: HomeAssistant, entry: MockConfigEntry, subentry_type: str
 ) -> SubentryFlowResult:
-    return await hass.config_entries.subentries.async_init(
+    result = await hass.config_entries.subentries.async_init(
         (entry.entry_id, subentry_type), context={"source": SOURCE_USER}
     )
+    return await _finish_search(hass, result)
+
+
+async def _finish_search(
+    hass: HomeAssistant, result: SubentryFlowResult
+) -> SubentryFlowResult:
+    """Return what follows the progress of the module search."""
+    if result["type"] is FlowResultType.ABORT:
+        return result
+    assert result["type"] is FlowResultType.SHOW_PROGRESS
+    assert result["progress_action"] == "search"
+    await hass.async_block_till_done()
+    return await hass.config_entries.subentries.async_configure(result["flow_id"])
 
 
 async def test_polling_interval(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -137,7 +151,9 @@ def _options(result: SubentryFlowResult) -> dict[str, str]:
     return {option["value"]: option["label"] for option in options}
 
 
-async def test_add_module(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+async def test_add_module(
+    hass: HomeAssistant, entry: MockConfigEntry, boiler: FakeBoiler
+) -> None:
     """Modules in use are offered until they are configured."""
     await hass.config_entries.async_setup(entry.entry_id)
     result = await _start_module_flow(hass, entry, MODULE_BUFFER_TANK)
@@ -147,6 +163,8 @@ async def test_add_module(hass: HomeAssistant, entry: MockConfigEntry) -> None:
         "2": "002 (75.8 / ? / 42.1 °C)",
         "7": "007 (40.1 / ? / ? °C)",
     }
+    # Only the first value of the empty slot 1 is read
+    assert not {start for _, start, _ in boiler.requests} & set(range(41041, 41080))
     other = await _start_module_flow(hass, entry, MODULE_BUFFER_TANK)
     with pytest.raises(InvalidData):
         await hass.config_entries.subentries.async_configure(
@@ -185,7 +203,14 @@ async def test_change_module(
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     _, circuit = entry.subentries.values()
-    result = await entry.start_subentry_reconfigure_flow(hass, circuit.subentry_id)
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, circuit.subentry_type),
+        context={
+            "source": SOURCE_RECONFIGURE,
+            "subentry_id": circuit.subentry_id,
+        },
+    )
+    result = await _finish_search(hass, result)
     assert set(_options(result)) == {"2", "7"}
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"], {CONF_SLOT: "7", CONF_NAME: "Upper floor"}

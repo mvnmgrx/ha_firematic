@@ -73,7 +73,7 @@
         },
         "reconfigure": {
           "title": "Change buffer tank",
-          "description": "Only modules that are not set up yet are listed.",
+          "description": "This module and all modules that are not set up yet are listed.",
           "data": {
             "slot": "Number",
             "name": "Name"
@@ -83,6 +83,9 @@
             "name": "Becomes the name of the device in Home Assistant."
           }
         }
+      },
+      "progress": {
+        "search": "Searching the boiler for modules in use…"
       },
       "abort": {
         "already_configured": "This module is already set up.",
@@ -113,7 +116,7 @@
         },
         "reconfigure": {
           "title": "Change heating circuit",
-          "description": "Only modules that are not set up yet are listed.",
+          "description": "This module and all modules that are not set up yet are listed.",
           "data": {
             "slot": "Number",
             "name": "Name"
@@ -123,6 +126,9 @@
             "name": "Becomes the name of the device in Home Assistant."
           }
         }
+      },
+      "progress": {
+        "search": "Searching the boiler for modules in use…"
       },
       "abort": {
         "already_configured": "This module is already set up.",
